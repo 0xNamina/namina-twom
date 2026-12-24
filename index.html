@@ -1195,6 +1195,27 @@ footer .footer-note {
 .jobbox p{margin:0 0 10px;line-height:1.6}.combo{font-size:1.05rem;line-height:1.7}
 @media(max-width:640px){.bossimg{width:72px;height:72px}.idbhead{align-items:flex-start}}
 .bossrow .bossimg{width:64px;height:64px;float:left;margin:0 12px 8px 0}.bossrow{overflow:hidden}
+
+/* Boss Timer Manual/Otomatis */
+.boss-guide{background:linear-gradient(160deg,rgba(13,27,72,.94),rgba(8,16,48,.96));border:2px solid rgba(245,197,66,.65);border-radius:18px;padding:16px 18px;margin:14px 0;color:#e8eefc;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.boss-guide h3{margin:0 0 10px;color:var(--gold-light,#ffd968);font-size:1.15rem}
+.boss-guide ol{margin:0;padding-left:22px;line-height:1.65;font-size:1rem}
+.boss-guide b{color:#fff}
+.boss-mode-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.boss-mode-btn{cursor:pointer;border-radius:18px;padding:18px 14px;text-align:center;border:2px solid rgba(147,168,255,.55);background:linear-gradient(165deg,rgba(37,47,110,.92),rgba(16,22,58,.95));color:#e8eefc;font:inherit;transition:transform .15s,border-color .15s,box-shadow .15s}
+.boss-mode-btn:hover{transform:translateY(-3px);border-color:#f5c542;box-shadow:0 12px 26px rgba(0,0,0,.4)}
+.boss-mode-btn.active{border-color:#f5c542;background:linear-gradient(165deg,rgba(120,84,8,.95),rgba(58,40,4,.97));box-shadow:0 0 0 2px rgba(245,197,66,.35),0 12px 26px rgba(0,0,0,.4)}
+.boss-mode-btn .bm-ico{font-size:2rem;display:block;margin-bottom:6px}
+.boss-mode-btn .bm-title{font-size:1.25rem;font-weight:800;color:#fff;display:block}
+.boss-mode-btn .bm-desc{font-size:.92rem;line-height:1.5;color:#cbd5e1;display:block;margin-top:6px}
+.boss-panel{display:none}
+.boss-panel.show{display:block}
+.boss-auto-info{margin-top:12px;background:rgba(10,18,48,.75);border:1px dashed rgba(245,197,66,.6);border-radius:14px;padding:12px 14px;line-height:1.65;color:#e8eefc;font-size:.98rem}
+.boss-auto-info b{color:var(--gold-light,#ffd968)}
+.btn-killed-big{width:100%;padding:16px;font-size:1.15rem;font-weight:800;border-radius:14px;border:2px solid #ffe9a8;background:linear-gradient(180deg,#f5c542,#d97706);color:#1a1400;cursor:pointer;margin-top:12px}
+.btn-killed-big:hover{filter:brightness(1.08)}
+.timer-mode-badge{display:inline-block;background:rgba(245,197,66,.18);border:1px solid rgba(245,197,66,.55);color:#ffd968;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:700;margin-left:8px;vertical-align:middle}
+@media(max-width:640px){.boss-mode-row{grid-template-columns:1fr}.boss-guide ol{font-size:.95rem}}
 </style>
 <script>function showMenu(id){document.querySelectorAll('main section').forEach(function(x){x.classList.toggle('active',x.id===id)});document.body.setAttribute('data-page',id);window.scrollTo({top:0,behavior:'smooth'});}function showJob(name){showMenu('job-'+name);}document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-page','home');var tb=document.getElementById('toTopBtn');if(tb){window.addEventListener('scroll',function(){tb.classList.toggle('show',window.scrollY>320);},{passive:true});}});</script>
 </head>
@@ -1263,12 +1284,24 @@ footer .footer-note {
 <section id="boss">
 <button type="button" class="backbtn" onclick="showMenu('home')"><span class="twom-arrow">◀</span><span>Kembali ke Utama</span></button>
 <h2 class="sec"><img class="icon-img" data-imgsrc="8" alt="DEVILANG">Boss Timer</h2>
-<p class="sub">Tulis nama boss untuk data respawn + lokasi otomatis dari Fandom saat spawn tiba. Kosongkan nama untuk timer biasa.</p>
+<div class="boss-guide">
+<h3>ℹ️ Cara Pakai Boss Timer</h3>
+<ol>
+<li><b>Otomatis:</b> beri <b>nama boss dengan benar</b> untuk menetapkan timer dan mendapatkan info waktu respawn + lokasi spawn terbaru dari data resmi/komunitas — <b>tidak perlu edit waktu</b>. Cukup tekan <b>“Sudah Dikill”</b>, next spawn dihitung otomatis dan dikunci mengikuti <b>jam perangkat &amp; zona waktu lokasimu</b>.</li>
+<li><b>Manual:</b> kamu bebas memberi nama dan waktunya sendiri. Nama <b>boleh dikosongkan</b> — timer tetap jalan sesuai waktu yang kamu isi.</li>
+<li>Pilih dulu <b>Manual</b> atau <b>Otomatis</b> di bawah ini — menu isian baru muncul setelah kamu memilih.</li>
+<li>Semua timer: <b>sirine 10 detik berbunyi 2 menit sebelum spawn</b>, ada tombol <b>Sudah Standby</b>, dan timer yang mau spawn otomatis <b>naik ke paling atas</b>.</li>
+</ol>
+</div>
+<div class="boss-mode-row">
+<button type="button" class="boss-mode-btn" id="modeBtnManual" onclick="chooseBossMode('manual')"><span class="bm-ico">✍️</span><span class="bm-title">Manual</span><span class="bm-desc">Nama bebas (boleh kosong), jam kill &amp; durasi respawn kamu isi sendiri.</span></button>
+<button type="button" class="boss-mode-btn" id="modeBtnAuto" onclick="chooseBossMode('auto')"><span class="bm-ico">🤖</span><span class="bm-title">Otomatis</span><span class="bm-desc">Tulis nama boss yang benar, tekan “Sudah Dikill” — respawn, lokasi &amp; next spawn otomatis dari data boss.</span></button>
+</div>
 
 <div class="container boss-wrap">
   <header>
     
-    <p class="subtitle">Peringatan otomatis 2 menit sebelum spawn &bull; Tulis nama boss untuk data respawn + lokasi dari Fandom TWOM saat spawn tiba</p>
+    <p class="subtitle">Peringatan otomatis 2 menit sebelum spawn &bull; Mode Manual bebas isi sendiri, mode Otomatis cukup nama boss + tekan Sudah Dikill</p>
   </header>
 
   <div id="alertBanner" class="alert-banner">
@@ -1276,11 +1309,13 @@ footer .footer-note {
     <button onclick="dismissBanner()" style="background:#0f172a;color:#fff;padding:6px 10px;font-size:0.8rem;">Tutup</button>
   </div>
 
-  <div class="card">
+  <div class="card" id="bossFormCard" style="display:none">
+    <div class="boss-panel" id="panelManual">
+    <h3 style="margin-top:0;color:#fff">✍️ Timer Manual</h3>
     <div class="form-grid">
       <div class="form-group full">
-        <label for="bossName">Nama Boss / Mini Boss (Opsional)</label>
-        <input type="text" id="bossName" placeholder="Contoh: DEVILANG (kosongkan = tanpa data Fandom)">
+        <label for="bossName">Nama Boss / Mini Boss (bebas, boleh dikosongkan)</label>
+        <input type="text" id="bossName" placeholder="Contoh: DEVILANG — kosongkan juga boleh, timer sesuai isianmu">
       </div>
       <div class="form-group">
         <label for="killTime">Jam Kill (HH:MM:SS)</label>
@@ -1295,6 +1330,22 @@ footer .footer-note {
       <button class="btn-primary" onclick="addTimer()">Mulai Hitung Spawn</button>
       <button class="btn-secondary" onclick="setNow()">Set Jam Sekarang</button>
       <button class="btn-secondary" onclick="testSound()">Tes Suara</button>
+    </div>
+    </div>
+    <div class="boss-panel" id="panelAuto">
+    <h3 style="margin-top:0;color:#fff">🤖 Timer Otomatis</h3>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label for="autoBossName">Nama Boss (tulis dengan benar / pilih dari daftar)</label>
+        <input type="text" id="autoBossName" list="bossNameList" placeholder="Contoh: DEVILANG" oninput="updateAutoBossInfo()" autocomplete="off">
+        <datalist id="bossNameList"></datalist>
+      </div>
+    </div>
+    <div class="boss-auto-info" id="autoBossInfo">Ketik nama boss-nya — info respawn + lokasi spawn langsung tampil di sini, tanpa perlu edit waktu.</div>
+    <button type="button" class="btn-killed-big" onclick="addTimerAuto()">☠️ Sudah Dikill — Mulai Timer Otomatis</button>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="testSound()">Tes Suara</button>
+    </div>
     </div>
   </div>
 
@@ -1790,6 +1841,83 @@ renderCraft();renderQuest();renderMaps();
     }
   }
 
+
+  // ===== Mode Manual / Otomatis =====
+  function deviceTzLabel() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'jam perangkat'; }
+    catch (e) { return 'jam perangkat'; }
+  }
+  function chooseBossMode(mode) {
+    document.getElementById('bossFormCard').style.display = '';
+    document.getElementById('panelManual').classList.toggle('show', mode === 'manual');
+    document.getElementById('panelAuto').classList.toggle('show', mode === 'auto');
+    document.getElementById('modeBtnManual').classList.toggle('active', mode === 'manual');
+    document.getElementById('modeBtnAuto').classList.toggle('active', mode === 'auto');
+    if (mode === 'manual') setNow();
+    if (mode === 'auto') updateAutoBossInfo();
+  }
+  function findBossData(name) {
+    if (typeof BOSS_DATA === 'undefined' || !name) return null;
+    const norm = x => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const key = Object.keys(BOSS_DATA).find(k => norm(k) === norm(name));
+    return key ? { key, data: BOSS_DATA[key] } : null;
+  }
+  function updateAutoBossInfo() {
+    const box = document.getElementById('autoBossInfo');
+    const name = document.getElementById('autoBossName').value.trim();
+    if (!name) {
+      box.innerHTML = 'Ketik nama boss-nya — info respawn + lokasi spawn langsung tampil di sini, tanpa perlu edit waktu.';
+      return;
+    }
+    const found = findBossData(name);
+    if (!found) {
+      box.innerHTML = '⚠️ Boss <b>' + escapeHtml(name) + '</b> belum ketemu di data. Periksa ejaannya atau pilih dari daftar yang muncul saat mengetik.';
+      return;
+    }
+    const b = found.data;
+    if (b.respawnMin == null) {
+      box.innerHTML = '📖 <b>' + escapeHtml(found.key) + '</b>' +
+        (b.location ? '<br>📍 Lokasi spawn: <b>' + escapeHtml(b.location) + '</b>' : '') +
+        '<br>⚠️ Waktu respawn boss ini belum ada di data, jadi mode Otomatis belum bisa dipakai untuk boss ini — pakai mode Manual ya.';
+      return;
+    }
+    const nextAt = new Date(Date.now() + b.respawnMin * 60000);
+    box.innerHTML = '📖 <b>' + escapeHtml(found.key) + '</b>' +
+      '<br>⏱️ Respawn: <b>' + formatMinutes(b.respawnMin) + '</b> setelah dibunuh' +
+      (b.location ? '<br>📍 Lokasi spawn: <b>' + escapeHtml(b.location) + '</b>' : '') +
+      '<br>🕐 Kalau kamu tekan <b>Sudah Dikill</b> sekarang, next spawn: <b>' + formatClock(nextAt) + '</b> (' + escapeHtml(deviceTzLabel()) + ', jam perangkatmu).';
+  }
+  function addTimerAuto() {
+    initAudio();
+    const name = document.getElementById('autoBossName').value.trim();
+    const found = findBossData(name);
+    if (!found) { alert('Nama boss belum ketemu di data. Tulis dengan benar atau pilih dari daftar.'); return; }
+    const b = found.data;
+    if (b.respawnMin == null) { alert('Waktu respawn ' + found.key + ' belum ada di data — pakai mode Manual untuk boss ini.'); return; }
+    const now = Date.now();
+    const spawnTimestamp = now + b.respawnMin * 60000;
+    timers.push({
+      id: now, name: found.key, mode: 'otomatis',
+      killTimeStr: formatClock(new Date(now)),
+      spawnTimeStr: formatClock(new Date(spawnTimestamp)),
+      durationMin: b.respawnMin, spawnTimestamp,
+      warned: false, acknowledged: false, spawnedAlerted: false,
+      isDefaultName: false,
+      fandom: { status: 'done', title: found.key, url: b.url, respawnText: b.respawnText, respawnMin: b.respawnMin, location: b.location }
+    });
+    timers.sort((a, b2) => a.spawnTimestamp - b2.spawnTimestamp);
+    saveTimers(); keepScreenAwake(); renderTimers();
+    showBanner('🤖 ' + found.key + ' tercatat sudah dikill ' + formatClock(new Date(now)) + ' — next spawn ' + formatClock(new Date(spawnTimestamp)) + ' (' + deviceTzLabel() + '), respawn ' + formatMinutes(b.respawnMin) + (b.location ? ', lokasi: ' + b.location : '') + '.');
+    document.getElementById('timerList').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  // Isi daftar autocomplete dari data boss tertanam (offline)
+  (function fillBossList() {
+    const dl = document.getElementById('bossNameList');
+    if (!dl || typeof BOSS_DATA === 'undefined') return;
+    Object.keys(BOSS_DATA).sort()
+      .forEach(k => { const o = document.createElement('option'); o.value = k; dl.appendChild(o); });
+  })();
+
   function testSound() {
     playFireSiren(10);
     showBanner("🚨 Tes sirine pemadam! Alert 2 menit sebelum spawn akan berbunyi sekencang ini selama 10 detik.");
@@ -1859,6 +1987,7 @@ renderCraft();renderQuest();renderMaps();
       spawnedAlerted: false,
       // Default (nama kosong -> "Boss #N") = TIDAK scraping Fandom.
       // Nama boss ditulis manual = scraping otomatis saat spawn tiba.
+      mode: 'manual',
       isDefaultName: !nameInput,
       fandom: null
     });
@@ -2086,7 +2215,7 @@ renderCraft();renderQuest();renderMaps();
   function renderTimers() {
     const container = document.getElementById('timerList');
     if (timers.length === 0) {
-      const empty = `<div class="empty-state">Belum ada timer aktif. Masukkan jam kill di atas untuk mulai menghitung.</div>`;
+      const empty = `<div class="empty-state">Belum ada timer aktif. Pilih Manual atau Otomatis di atas untuk mulai menghitung.</div>`;
       if (empty !== lastRenderHtml) { container.innerHTML = empty; lastRenderHtml = empty; }
       return;
     }
@@ -2128,7 +2257,7 @@ renderCraft();renderQuest();renderMaps();
       return `
         <div class="timer-item ${stateClass}">
           <div class="boss-info">
-            <h3>${escapeHtml(t.name)}</h3>
+            <h3>${escapeHtml(t.name)}${t.mode ? `<span class="timer-mode-badge">${t.mode === 'otomatis' ? '🤖 Otomatis' : '✍️ Manual'}</span>` : ''}</h3>
             <div class="boss-meta">
               Kill: <span>${t.killTimeStr}</span> (+${t.durationMin}m) &bull;
               Spawn: <span>${t.spawnTimeStr}</span>
@@ -2136,7 +2265,7 @@ renderCraft();renderQuest();renderMaps();
           </div>
           <div class="countdown-box">
             <div class="countdown">${formatCountdown(remaining)}</div>
-            ${remaining <= 0 ? `<button class="btn-killed" onclick="killedNow(${t.id})">☠️ Dibunuh Sekarang</button>` : ''}
+            <button class="btn-killed" onclick="killedNow(${t.id})">☠️ Sudah Dikill</button>
             ${remaining > 0 && remaining <= 120000 && !t.acknowledged ? `<button type="button" class="btn-standby-twom" onclick="acknowledgeSiren(${t.id})"><span class="standby-crest">✦</span>Sudah Standby</button>` : ''}
             <button class="btn-delete" onclick="deleteTimer(${t.id})">Hapus</button>
           </div>
