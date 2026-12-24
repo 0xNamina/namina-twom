@@ -1303,22 +1303,6 @@ body.backbtn-hidden .backbtn{opacity:0;transform:translateY(-160%);pointer-event
 /* Boss Timer: kartu timer selalu rata kiri lebar penuh, form Manual/Otomatis terbuka maupun tertutup */
 .boss-wrap.boss-no-mode{grid-template-columns:1fr}
 
-/* Notifikasi + panel floating Boss Timer */
-.notif-timer-btn{background:linear-gradient(180deg,#fde68a,#f4c44e);color:#141c2f;border:2px solid #fef08a;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35)}
-.notif-timer-btn.on{background:linear-gradient(180deg,#4ade80,#16a34a);color:#04150a;border-color:#bbf7d0}
-.boss-float{position:fixed;right:12px;bottom:12px;z-index:9999;width:min(340px,calc(100vw - 24px));background:linear-gradient(160deg,rgba(13,27,72,.97),rgba(8,16,48,.97));border:2px solid rgba(245,197,66,.8);border-radius:16px;color:#e8eefc;box-shadow:0 14px 34px rgba(0,0,0,.55);overflow:hidden}
-.boss-float-head{display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(245,197,66,.14);font-weight:800}
-.boss-float-head .bf-title{flex:1;font-size:.95rem}
-.boss-float-head button{background:#0f172a;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;width:32px;height:32px;font-size:1rem;cursor:pointer;line-height:1}
-.boss-float-body{padding:8px 12px 12px;max-height:46vh;overflow:auto}
-.bf-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px dashed rgba(255,255,255,.22)}
-.bf-row:first-child{border-top:none}
-.bf-name{flex:1;font-weight:800;font-size:.92rem}
-.bf-count{font-weight:900;font-size:1.05rem;color:#fde68a;white-space:nowrap}
-.bf-count.spawned{color:#4ade80}
-.bf-actions{display:flex;gap:6px;flex-wrap:wrap;padding:0 0 8px}
-.bf-actions button{border-radius:999px;padding:7px 12px;font-weight:800;cursor:pointer;border:1.5px solid #f4c44e;background:#14532d;color:#fff8dc}
-.boss-float-pill{position:fixed;right:12px;bottom:12px;z-index:9999;background:linear-gradient(180deg,#fde68a,#f4c44e);color:#141c2f;border:2px solid #fef08a;border-radius:999px;padding:10px 16px;font-weight:900;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.5)}
 .boss-wrap>#timerList,.boss-wrap>.share-timer-row{grid-column:1/-1;width:100%;box-sizing:border-box}
 
 /* Mobile: karakter halaman utama sama besar & lebih besar; space karakter halaman job pas */
@@ -1410,7 +1394,6 @@ footer{text-align:center}
 <li><b>Manual:</b> kamu bebas memberi nama dan waktunya sendiri. Nama <b>boleh dikosongkan</b> — timer tetap jalan sesuai waktu yang kamu isi.</li>
 <li>Pilih dulu <b>Manual</b> atau <b>Otomatis</b> di bawah ini — menu isian baru muncul setelah kamu memilih.</li>
 <li><b>Share:</b> tekan <b>“Share Semua Timer”</b> untuk mengirim <b>seluruh list timer aktif</b> dalam satu link (mis. ke teman sebelum tidur). Teman yang membuka link langsung punya semua timer-nya dengan <b>sisa waktu persis sama</b>, tanpa setting apa pun — tinggal diteruskan.</li>
-<li><b>Notifikasi HP:</b> tekan <b>“Aktifkan Notifikasi”</b> di bawah — 2 menit sebelum spawn, notifikasi muncul di atas HP untuk <b>tiap boss</b> (bisa banyak timer sekaligus) lengkap dengan hitungan mundurnya. Klik notifikasinya untuk membuka <b>panel floating mini</b> berisi timer yang mau spawn; panel bisa di-minimize jadi tombol kecil dan dibuka lagi kapan saja untuk menekan <b>Sudah Dikill</b>.</li>
 <li>Semua timer: <b>sirine 10 detik berbunyi 2 menit sebelum spawn</b>, ada tombol <b>Sudah Standby</b>, dan timer yang mau spawn otomatis <b>naik ke paling atas</b>. Tombol <b>Sudah Dikill</b> di kartu timer baru muncul saat timer habis (boss sudah spawn) — tekan untuk lanjut ke spawn berikutnya.</li>
 </ol>
 </div>
@@ -1473,17 +1456,11 @@ footer{text-align:center}
 
   <div class="share-timer-row">
     <button type="button" class="share-timer-btn" id="shareTimersBtn" onclick="shareAllTimers()">🔗 Share Semua Timer</button>
-    <button type="button" class="notif-timer-btn" id="notifBtn" onclick="enableBossNotifications()">🔔 Aktifkan Notifikasi</button>
     <span class="share-timer-note">Satu link berisi seluruh list timer aktif — teman yang membuka link langsung punya semua timer-nya dengan sisa waktu yang sama, tanpa setting lagi.</span>
     <input type="text" class="share-link-box" id="shareLinkBox" readonly onclick="this.select()" aria-label="Link share timer">
   </div>
 
   <div id="timerList" class="timer-list"></div>
-      <button type="button" title="Tutup (kembali ke tombol kecil)" onclick="setBossFloat('mini')">✕</button>
-    </div>
-    <div class="boss-float-body" id="bossFloatBody"></div>
-  </div>
-  <button type="button" id="bossFloatPill" class="boss-float-pill" style="display:none" onclick="setBossFloat('open')"></button>
 </div>
 
 
@@ -2353,7 +2330,6 @@ const BOSS_DATA = {"777TAILFOX": {"respawnText": "30 minutes|location = Forest o
     t.warned = false;
     t.acknowledged = false;
     t.spawnedAlerted = false;
-    t.notifiedAt = 0;
     timers.sort((a, b) => a.spawnTimestamp - b.spawnTimestamp);
     saveTimers();
     keepScreenAwake();
@@ -2387,7 +2363,6 @@ const BOSS_DATA = {"777TAILFOX": {"respawnText": "30 minutes|location = Forest o
     if (timers.length === 0) {
       const empty = `<div class="empty-state">Belum ada timer aktif. Pilih Manual atau Otomatis di atas untuk mulai menghitung.</div>`;
       if (empty !== lastRenderHtml) { container.innerHTML = empty; lastRenderHtml = empty; }
-      renderBossFloat();
       return;
     }
 
@@ -2409,7 +2384,6 @@ const BOSS_DATA = {"777TAILFOX": {"respawnText": "30 minutes|location = Forest o
           changed = true;
           playAlertSound(true);
           showBanner(`${t.name} SUDAH SPAWN (${t.spawnTimeStr})!`);
-          t.notifiedAt = now; notifyBoss(t, 'spawn');
         }
         // Spawn tiba + nama boss ditulis manual -> scraping Fandom sekali.
         // Title default ("Boss #N") -> tidak scraping, hanya teks SPAWN SEKARANG.
@@ -2423,7 +2397,6 @@ const BOSS_DATA = {"777TAILFOX": {"respawnText": "30 minutes|location = Forest o
           changed = true;
           playFireSiren(10); // 🚨 sirine pemadam kebakaran 10 detik, kencang banget
           showBanner(`🚨 SIAP-SIAP! ${t.name} akan spawn dalam 2 menit (${t.spawnTimeStr})!`);
-          t.notifiedAt = now; notifyBoss(t, 'warn');
         }
       }
 
@@ -2450,14 +2423,6 @@ const BOSS_DATA = {"777TAILFOX": {"respawnText": "30 minutes|location = Forest o
     // Jangan gambar ulang DOM kalau tidak ada yang berubah (interval 500 ms,
     // countdown berubah tiap detik) — tombol di HP lebih stabil diketuk.
     if (html !== lastRenderHtml) { container.innerHTML = html; lastRenderHtml = html; }
-    // Perbarui hitungan mundur di notifikasi HP tiap 30 detik (tag sama)
-    timers.forEach(t => {
-      const rem = t.spawnTimestamp - now;
-      if (rem > 0 && rem <= 120000 && t.warned && (!t.notifiedAt || now - t.notifiedAt >= 30000)) {
-        t.notifiedAt = now; changed = true; notifyBoss(t, 'update');
-      }
-    });
-    renderBossFloat();
     if (changed) saveTimers();
   }
 
@@ -2556,94 +2521,6 @@ const BOSS_DATA = {"777TAILFOX": {"respawnText": "30 minutes|location = Forest o
   }
 
 
-  // ===== Notifikasi HP + panel floating mini =====
-  let bossFloatState = localStorage.getItem('boss_float_state') || 'open';
-  let lastFloatHtml = '';
-  function setBossFloat(state){
-    bossFloatState = state;
-    try { localStorage.setItem('boss_float_state', state); } catch(e) {}
-    lastFloatHtml = '';
-    renderBossFloat();
-  }
-  function updateNotifBtn(){
-    const btn = document.getElementById('notifBtn');
-    if (!btn) return;
-    if (!('Notification' in window)) { btn.textContent = '🔕 Notifikasi tidak didukung browser ini'; btn.disabled = true; return; }
-    if (Notification.permission === 'granted') { btn.textContent = '🔔 Notifikasi Aktif'; btn.classList.add('on'); }
-    else if (Notification.permission === 'denied') { btn.textContent = '🔕 Notifikasi Diblokir — izinkan di pengaturan browser'; btn.classList.remove('on'); }
-    else { btn.textContent = '🔔 Aktifkan Notifikasi'; btn.classList.remove('on'); }
-  }
-  async function enableBossNotifications(){
-    if (!('Notification' in window)) { showBanner('🔕 Browser ini tidak mendukung notifikasi. Sirine + panel floating tetap jalan selama halaman terbuka.'); return; }
-    try {
-      const perm = await Notification.requestPermission();
-      updateNotifBtn();
-      if (perm === 'granted') {
-        showBanner('🔔 Notifikasi aktif! 2 menit sebelum spawn, notifikasi tiap boss muncul di HP dengan hitungan mundurnya. Klik notifikasinya untuk membuka panel floating.');
-        setBossFloat('open');
-      } else {
-        showBanner('🔕 Izin notifikasi belum diberikan. Sirine + panel floating tetap jalan selama halaman terbuka.');
-      }
-    } catch(e) { updateNotifBtn(); }
-  }
-  async function notifyBoss(t, kind){
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    const remaining = t.spawnTimestamp - Date.now();
-    const title = kind === 'spawn' ? `☠️ ${t.name} SUDAH SPAWN!` : `🚨 ${t.name} spawn ${formatCountdown(remaining)} lagi`;
-    const body = kind === 'spawn'
-      ? `Boss sudah muncul (${t.spawnTimeStr}). Klik untuk membuka panel floating dan tekan Sudah Dikill setelah dibunuh.`
-      : `Hitungan mundur ${formatCountdown(remaining)} — spawn pukul ${t.spawnTimeStr}. Klik untuk membuka panel floating.`;
-    const opts = {
-      body, tag: 'namina-boss-' + t.id, renotify: kind !== 'update',
-      requireInteraction: true, vibrate: [300,150,300],
-      data: { url: location.pathname + '#boss-timer' },
-      actions: [ { action:'open', title:'Buka Timer' }, { action:'close', title:'Tutup' } ]
-    };
-    try {
-      const reg = ('serviceWorker' in navigator) ? await navigator.serviceWorker.getRegistration() : null;
-      if (reg && reg.showNotification) { await reg.showNotification(title, opts); return; }
-      const n = new Notification(title, opts);
-      n.onclick = () => { window.focus(); if (typeof showMenu==='function') showMenu('boss'); setBossFloat('open'); n.close(); };
-    } catch(e) {}
-  }
-  function renderBossFloat(){
-    const panel = document.getElementById('bossFloat');
-    const pill = document.getElementById('bossFloatPill');
-    if (!panel || !pill) return;
-    const now = Date.now();
-    const soon = timers.filter(t => t.spawnTimestamp - now <= 120000)
-      .sort((a,b)=>a.spawnTimestamp-b.spawnTimestamp);
-    if (!soon.length) { panel.style.display='none'; pill.style.display='none'; lastFloatHtml=''; return; }
-    if (bossFloatState === 'mini') {
-      panel.style.display='none';
-      const t0 = soon[0];
-      pill.textContent = `⏰ ${t0.name} ${formatCountdown(t0.spawnTimestamp-now)}${soon.length>1 ? ' (+'+(soon.length-1)+')' : ''}`;
-      pill.style.display='';
-      return;
-    }
-    pill.style.display='none';
-    panel.style.display='';
-    const html = soon.map(t=>{
-      const remaining = t.spawnTimestamp - now;
-      const spawned = remaining <= 0;
-      let actions = '';
-      if (spawned) actions = `<div class="bf-actions"><button type="button" onclick="killedNow(${t.id})">☠️ Sudah Dikill</button></div>`;
-      else if (!t.acknowledged) actions = `<div class="bf-actions"><button type="button" onclick="acknowledgeSiren(${t.id})">✅ Sudah Standby</button></div>`;
-      return `<div class="bf-row">${bossIconHtml(t.name)}<span class="bf-name">${escapeHtml(t.name)}</span><span class="bf-count${spawned?' spawned':''}">${formatCountdown(remaining)}</span></div>${actions}`;
-    }).join('');
-    if (html !== lastFloatHtml) { document.getElementById('bossFloatBody').innerHTML = html; lastFloatHtml = html; }
-  }
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.addEventListener('message', e => {
-      if (e.data && e.data.type === 'open-boss-float') {
-        if (typeof showMenu==='function') showMenu('boss');
-        setBossFloat('open');
-      }
-    });
-  }
-
-  updateNotifBtn();
-  if (location.hash === '#boss-timer') { if (typeof showMenu==='function') showMenu('boss'); bossFloatState='open'; }
   setNow();
   importSharedTimers();
   renderTimers();
@@ -2678,8 +2555,5 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 </script>
 
 
-  <div id="bossFloat" class="boss-float" style="display:none">
-    <div class="boss-float-head"><span class="bf-title">⏰ Boss Mau Spawn</span>
-      <button type="button" title="Minimize" onclick="setBossFloat('mini')">–</button>
 </body>
 </html>
