@@ -1217,6 +1217,11 @@ footer .footer-note {
 .timer-mode-badge{display:inline-block;background:rgba(245,197,66,.18);border:1px solid rgba(245,197,66,.55);color:#ffd968;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:700;margin-left:8px;vertical-align:middle}
 @media(max-width:640px){.boss-mode-row{grid-template-columns:1fr}.boss-guide ol{font-size:.95rem}}
 .idbskill{margin:8px 0;line-height:1.55}
+
+/* Background proporsional — tidak nge-zoom di halaman panjang/HP */
+body{background-size:100% 100%,100% auto !important;background-position:center top,center top !important;background-repeat:no-repeat,no-repeat !important}
+.official-hero{background-size:100% 100%,100% auto !important;background-position:center,center top !important;background-repeat:no-repeat,no-repeat !important}
+@media(max-width:700px){body{background-size:100% 100%,100% auto !important}.official-hero{min-height:300px;background-size:100% 100%,100% auto !important}}
 </style>
 <script>function showMenu(id){document.querySelectorAll('main section').forEach(function(x){x.classList.toggle('active',x.id===id)});document.body.setAttribute('data-page',id);window.scrollTo({top:0,behavior:'smooth'});}function showJob(name){showMenu('job-'+name);}document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-page','home');var tb=document.getElementById('toTopBtn');if(tb){window.addEventListener('scroll',function(){tb.classList.toggle('show',window.scrollY>320);},{passive:true});}});</script>
 </head>
