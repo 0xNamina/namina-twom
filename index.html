@@ -2378,17 +2378,19 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     const src = (typeof BOSS_ICONS!=='undefined') ? (BOSS_ICONS[key] || BOSS_ICONS[String(name||'').toLowerCase().replace(/[^a-z0-9]/g,'')]) : null;
     return src ? `<img class="boss-timer-ico" src="${src}" alt="Ikon ${escapeHtml(name)}">` : '';
   }
-  // ===== Drop boss (mode Otomatis saja): buka-tutup, tertutup default =====
+  // ===== Drop boss: buka-tutup, tertutup default. Mode Manual hanya tampil
+  // bila nama boss ada di database drop; nama bebas -> tidak ada bagian drop. =====
   let openBossDrops = new Set();
   function toggleBossDrop(el, id) {
     if (el.open) openBossDrops.add(id); else openBossDrops.delete(id);
   }
-  function bossDropHtml(name, timerId) {
+  function bossDropHtml(name, timerId, hideIfUnknown) {
     const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const key = (typeof BOSS_DROPS !== 'undefined')
       ? Object.keys(BOSS_DROPS).find(k => norm(k) === norm(name)) : null;
     const openAttr = (timerId != null && openBossDrops.has(timerId)) ? ' open' : '';
     const toggleAttr = (timerId != null) ? ` ontoggle="toggleBossDrop(this, ${timerId})"` : '';
+    if ((!key || !BOSS_DROPS[key].length) && hideIfUnknown) return '';
     let body;
     if (!key || !BOSS_DROPS[key].length) {
       body = '<div class="drop-unknown">Drop boss ini belum diketahui dari data Fandom.</div>';
@@ -2528,7 +2530,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
             <button class="btn-delete" onclick="deleteTimer(${t.id})">Hapus</button>
           </div>
           ${fandomInfoHtml(t)}
-          ${t.mode === 'otomatis' ? bossDropHtml(t.name, t.id) : ''}
+          ${bossDropHtml(t.name, t.id, t.mode !== 'otomatis')}
         </div>
       `;
     }).join('');
