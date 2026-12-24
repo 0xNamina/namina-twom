@@ -601,7 +601,7 @@ Kalau notice resmi nanti membagikan coupon code, langsung ku-update di sini leng
     if (!VOCAB) buildVocab();
     const ID_WORDS = new Set('cara bikin gimana dimana berapa kenapa siapa kapan buat dapat untuk yang dengan tidak ada aja dong nih sih kok mau bisa harus kalau jadi lagi juga sudah belum tentang dari mana sini situ sana ini itu dia aku kamu kita mereka tolong kasih tau tahu info soal tentang mengenai pakai gunakan terbaik bagus cepat mudah susah mahal murah jual beli harga'.split(' '));
     return nq.split(' ').map(w => {
-      if (w.length < 4 || VOCAB.includes(w) || ID_WORDS.has(w)) return w;
+      if (w.length < 4 || VOCAB.includes(w) || ID_WORDS.has(w) || ID_VOCAB[w]) return w;
       let best = w, bestD = 3;
       for (const v of VOCAB) {
         if (Math.abs(v.length - w.length) > 2) continue;
@@ -658,8 +658,44 @@ Kalau notice resmi nanti membagikan coupon code, langsung ku-update di sini leng
       cands.map((c,i) => (i+1) + '. ' + c.name).join('\n') +
       '\n\nBalas nomornya saja (mis. "1") atau tulis nama lengkapnya.';
   }
+
+  // ===== Kosakata: bahasa pemain Indonesia -> maksud =====
+  const ID_VOCAB = {
+    naikin:'leveling', naikan:'leveling', leveling:'leveling', grind:'leveling', grinding:'leveling',
+    farm:'farming', farming:'farming', loot:'drop', drop:'drop', droprate:'drop',
+    resp:'respawn', spawn:'spawn', loc:'lokasi', lokasi:'lokasi', tempat:'lokasi',
+    mat:'bahan', material:'bahan', req:'bahan', bahan:'bahan', resep:'bahan',
+    lvl:'level', level:'level', exp:'exp', xp:'exp',
+    duit:'gold', uang:'gold', kaya:'profit', cuan:'profit', jualan:'profit', dagang:'profit',
+    harga:'profit', pasar:'profit', market:'profit', jual:'profit', beli:'profit',
+    mabar:'party', party:'party', tim:'party', guild:'guild', klan:'guild',
+    pk:'pvp', war:'pvp', duel:'pvp', arena:'pvp',
+    tempa:'enchant', upgrade:'enchant', scroll:'enchant', plus:'enchant',
+    senjata:'gear', baju:'armor', helm:'topi', sepatu:'sepatu', cincin:'aksesori', kalung:'aksesori',
+    misi:'quest', tugas:'quest', quest:'quest',
+    teleport:'portal', warp:'portal', jalan:'rute', rute:'rute', desa:'village', kota:'village',
+    miniboss:'boss', mob:'monster', bunuh:'kill', kill:'kill', timer:'timer', sirine:'timer',
+    acara:'event', kupon:'coupon', kode:'coupon', hadiah:'event', gratis:'event',
+    checkin:'check in', harian:'check in', login:'check in',
+    kelas:'job', build:'build', skill:'skill', stat:'stat', damage:'damage', dmg:'damage',
+    defense:'defense', def:'defense', crit:'crit', hp:'hp', mp:'mp',
+    pet:'pet', mount:'mount', kostum:'costume', costume:'costume',
+    server:'server', platinum:'platinum', cash:'platinum', topup:'platinum', toko:'shop', shop:'shop',
+    bikin:'crafting', buat:'crafting', kraf:'crafting', craft:'crafting', crafting:'crafting',
+    dapetin:'dapat', dapat:'dapat', nyari:'cari', cari:'cari', kemana:'ke mana', dimana:'di mana',
+    gimana:'gimana', gmn:'gimana', berapa:'berapa', brp:'berapa', kapan:'kapan', siapa:'siapa',
+    kenapa:'kenapa', tolong:'tolong', pls:'tolong', info:'info', soal:'soal', tentang:'tentang',
+    bagus:'bagus', terbaik:'terbaik', cepat:'cepat', mudah:'mudah', susah:'susah',
+    mahal:'mahal', murah:'murah', pemula:'pemula', tutorial:'tutorial', panduan:'tutorial',
+    redeem:'redeem', coupon:'coupon', event:'event', boss:'boss', monster:'monster',
+    armor:'armor', gear:'gear', job:'job', map:'map', portal:'portal', village:'village',
+    gold:'gold', profit:'profit', enchant:'enchant', respawn:'respawn'
+  };
+  function expandVocab(nq){
+    return nq.split(' ').map(w => ID_VOCAB[w] || w).join(' ');
+  }
   function answerKooii(q){
-    const nq = correctTypos(expandSynonyms(norm(q)));
+    const nq = correctTypos(expandVocab(expandSynonyms(norm(q))));
     if (/(redeem|kupon|coupon|kode|code|gift|hadiah gratis)/.test(nq)) return REDEEM_INFO;
     if (/(profit|untung|gold|farming|farm|cuan|kaya|jual|dagang|market)/.test(nq))
       return `💰 Cara profit dari event yang sedang jalan:
