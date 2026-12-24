@@ -348,6 +348,7 @@ details.item summary{min-height:32px;padding:4px 0}
 <button data-menu="tempat">🗺️ Tempat &amp; Portal</button>
 <button data-menu="stat">📊 Stat List</button>
 <button data-menu="boss">👹 Boss Timer</button>
+<button data-menu="asisten">🎧 Asisten Kooii</button>
 </nav></header>
 <main>
 <section id="home" class="active">
@@ -358,7 +359,8 @@ details.item summary{min-height:32px;padding:4px 0}
 <div class="menu-card" onclick="showMenu('quest')"><div class="ico">📜</div><h3>Quest</h3><p id="homeQuestCount">Semua quest step-by-step berbahasa Indonesia, lengkap dengan hadiah tiap langkah.</p></div>
 <div class="menu-card" onclick="showMenu('tempat')"><div class="ico">🗺️</div><h3>Tempat &amp; Portal</h3><p id="homeMapCount">Cari tempat tujuan, lihat rute portalnya langkah demi langkah dari desa awal.</p></div>
 <div class="menu-card" onclick="showMenu('stat')"><div class="ico">📊</div><h3>Stat List</h3><p>Semua senjata &amp; gear tiap job langsung tampil dengan stat +0 s/d +15, tanpa form.</p></div>
-<div class="menu-card" onclick="showMenu('boss')"><div class="ico">👹</div><h3>Boss Timer</h3><p>Hitung spawn boss, sirine pemadam 1 menit sebelum spawn, data respawn + lokasi dari Fandom.</p></div>
+<div class="menu-card" onclick="showMenu('boss')"><div class="ico">👹</div><h3>Boss Timer</h3><p>Hitung spawn boss, sirine pemadam 2 menit sebelum spawn, data respawn + lokasi.</p></div>
+<div class="menu-card" onclick="showMenu('asisten')"><div class="ico">🎧</div><h3>Asisten Kooii</h3><p>Chat dengan Kooii pakai headset — tanya event, redeem code, boss, crafting, quest. Khusus TWOM.</p></div>
 </div>
 </section>
 
@@ -441,6 +443,180 @@ details.item summary{min-height:32px;padding:4px 0}
   <div id="timerList" class="timer-list"></div>
 </div>
 
+
+</section>
+<section id="asisten">
+<h2 class="sec">🎧 Asisten Kooii</h2>
+<p class="sub">Ngobrol dengan Kooii, asisten Namina Twom. Hanya menjawab seputar TWOM: event, redeem code/coupon, boss &amp; respawn, crafting, quest, rute portal, dan stat.</p>
+<!-- ===== Asisten Kooii (Sima) — hanya seputar TWOM ===== -->
+<style>
+#kooiiPanel{display:flex;flex-direction:column;height:min(68vh,640px);min-height:440px;
+ background:linear-gradient(180deg,#101b3d,#0d1428);border:2px solid #f5c542;border-radius:18px;
+ box-shadow:0 14px 40px rgba(0,0,0,.45),inset 0 0 60px rgba(56,189,248,.08);
+ overflow:hidden;color:#f1f5ff;font-family:system-ui,sans-serif}
+.kooii-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#16224d}
+.kooii-head svg{width:42px;height:42px;flex:none}
+.kooii-head b{font-size:1rem}.kooii-head small{display:block;color:#9aa7c7;font-size:.75rem}
+.kooii-head button{margin-left:auto;background:none;border:0;color:#fff;font-size:1.2rem;cursor:pointer}
+#kooiiMsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.kmsg{max-width:88%;padding:9px 12px;border-radius:14px;line-height:1.45;font-size:.92rem;white-space:pre-line;word-break:break-word}
+.kmsg.bot{background:#24306b;align-self:flex-start;border-bottom-left-radius:4px}
+.kmsg.me{background:#f5c542;color:#16224d;align-self:flex-end;border-bottom-right-radius:4px;font-weight:600}
+.kchips{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px}
+.kchips button{background:#24306b;color:#f1f5ff;border:1px solid #3b4a8a;border-radius:999px;
+ padding:7px 12px;cursor:pointer;font-size:.85rem}
+.kooii-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #24306b}
+#kooiiInput{flex:1;background:#16224d;border:1px solid #3b4a8a;border-radius:12px;color:#fff;
+ padding:11px 12px;font-size:16px;min-width:0}
+.kooii-form button{background:#f5c542;color:#16224d;border:0;border-radius:12px;padding:0 16px;
+ font-weight:800;cursor:pointer}
+</style>
+<div id="kooiiPanel">
+  <div class="kooii-head"><span id="kooiiHeadIcon"></span>
+    <div><b>Asisten Kooii</b><small>Sima • khusus TWOM: event, redeem code, boss, crafting, quest</small></div>
+    <span style="margin-left:auto;color:#22c55e;font-size:.85rem">● online</span></div>
+  <div id="kooiiMsgs"></div>
+  <div class="kchips">
+    <button onclick="askKooii('Event terbaru apa?')">🎉 Event terbaru</button>
+    <button onclick="askKooii('Redeem code terbaru apa?')">🎁 Redeem code</button>
+    <button onclick="askKooii('Boss DEVILANG respawn berapa lama dan di mana?')">👹 Info boss</button>
+    <button onclick="askKooii('Cara crafting Hunter Bow gimana?')">🔨 Crafting</button>
+  </div>
+  <div class="kooii-form">
+    <input id="kooiiInput" placeholder="Tanya seputar TWOM…" autocomplete="off">
+    <button onclick="sendKooii()">Kirim</button>
+  </div>
+</div>
+<script>
+(function(){
+  // Ikon mob Kooii pakai headset (gambar vektor buatan sendiri)
+  const KOOII_SVG = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="50" cy="56" rx="34" ry="30" fill="#7dd3fc"/>
+    <ellipse cx="50" cy="66" rx="20" ry="16" fill="#e0f2fe"/>
+    <circle cx="38" cy="50" r="5" fill="#16224d"/><circle cx="62" cy="50" r="5" fill="#16224d"/>
+    <circle cx="39.5" cy="48.5" r="1.6" fill="#fff"/><circle cx="63.5" cy="48.5" r="1.6" fill="#fff"/>
+    <path d="M42 62 Q50 68 58 62" stroke="#16224d" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="28" cy="60" r="5" fill="#fda4af" opacity=".8"/><circle cx="72" cy="60" r="5" fill="#fda4af" opacity=".8"/>
+    <path d="M50 26 Q54 14 64 12" stroke="#38bdf8" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="66" cy="12" r="5" fill="#f5c542"/>
+    <path d="M16 52 A36 36 0 0 1 84 52" stroke="#16224d" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <rect x="8" y="48" width="14" height="24" rx="7" fill="#f5c542"/>
+    <rect x="78" y="48" width="14" height="24" rx="7" fill="#f5c542"/>
+    <path d="M84 72 Q84 86 66 86" stroke="#16224d" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="63" cy="86" r="6" fill="#ef4444"/>
+  </svg>`;
+  document.getElementById('kooiiHeadIcon').innerHTML = KOOII_SVG;
+
+  const msgs = document.getElementById('kooiiMsgs');
+
+  document.getElementById('kooiiInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') sendKooii();
+  });
+  function addMsg(who, text){
+    const d = document.createElement('div');
+    d.className = 'kmsg ' + who; d.textContent = text;
+    msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+  }
+  addMsg('bot', 'Halo! Aku Kooii 🎧 Asisten Namina Twom. Aku hanya menjawab seputar TWOM ya: event, redeem code, boss & respawn, crafting, quest, rute portal, dan stat.\n\nContoh: event terbaru apa? redeem code terbaru? boss Bulldozer di mana? cara crafting Hunter Bow?');
+  window.sendKooii = function(){
+    const inp = document.getElementById('kooiiInput');
+    const q = inp.value.trim(); if (!q) return;
+    inp.value = ''; askKooii(q);
+  };
+  window.askKooii = function(q){
+    addMsg('me', q);
+    setTimeout(() => addMsg('bot', answerKooii(q)), 250);
+  };
+
+  // Info event & redeem code — diperbarui Sima. Terakhir dicek 24 Des 2026.
+  const EVENT_INFO =
+`🎉 Event & kabar TWOM (dicek 24 Des 2026):
+
+• TWOM Web Shop: ada FREE Web Shop Weekly Gift yang bisa di-redeem tiap minggu di imo-shop.com2us.com
+• TWOM versi PC (BETA) sudah dibuka, khusus Server Ganesha — main di withhive.com/games/32
+• Style Room baru: atur kostum, rambut, ekspresi, dan pose (dari update Costume Shop)
+• Event Find the Missing Pose (NPC Lumi & Toto), Weapon of Fantasy (NPC Yuria), Horizon of Experience (NPC Matro), dan Hot Time ATK+EXP 10% berakhir 9 Des — sudah selesai, tunggu event berikutnya ya.
+
+Event resmi biasanya diumumkan di brand page & Discord TWOM. Tanya aku lagi nanti, info ini ku-update berkala.`;
+  const REDEEM_INFO =
+`🎁 Redeem code TWOM (dicek 24 Des 2026):
+
+Saat ini belum ada kode kupon aktif yang terkonfirmasi resmi. Hati-hati situs "kode gratis" yang tidak jelas — banyak yang palsu.
+
+Yang pasti bisa kamu klaim:
+• FREE Web Shop Weekly Gift di imo-shop.com2us.com (reset tiap minggu)
+
+Kode kupon resmi TWOM biasanya dibagikan lewat brand page, Discord, dan Facebook resmi TWOM, lalu ditukar lewat menu Coupon Exchange di dalam game. Kalau ada kode baru yang terkonfirmasi, akan kutampilkan di sini.`;
+
+  const norm = s => (s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  function findIn(list, q, getName){
+    const nq = ' ' + norm(q) + ' ';
+    let best = null, bestScore = 0;
+    for (const item of list) {
+      const name = norm(getName(item));
+      if (!name) continue;
+      let score = 0;
+      if (nq.includes(' ' + name + ' ')) score = name.length + 100;
+      else {
+        const words = name.split(' ').filter(w => w.length > 2);
+        const hit = words.filter(w => nq.includes(' ' + w + ' ')).length;
+        if (hit) score = hit * 10 + (hit === words.length ? 50 : 0);
+      }
+      if (score > bestScore) { bestScore = score; best = item; }
+    }
+    return bestScore >= 10 ? best : null;
+  }
+
+  function answerKooii(q){
+    const nq = norm(q);
+    if (/(redeem|kupon|coupon|kode|code|gift|hadiah gratis)/.test(nq)) return REDEEM_INFO;
+    if (/(event|acara|hot time|maintenance|update|terbaru)/.test(nq)) return EVENT_INFO;
+    if (/(halo|hai|hello|pagi|siang|malam)/.test(nq) && nq.length < 20)
+      return 'Halo juga! 🎧 Mau tanya apa soal TWOM? Event, redeem code, boss, crafting, quest — gas aja.';
+    if (/(terima kasih|makasih|thanks)/.test(nq))
+      return 'Sama-sama! Semoga drop-nya wangi hari ini 🍀';
+
+    // Boss / mob
+    if (typeof BOSS_DATA !== 'undefined') {
+      const boss = findIn(Object.keys(BOSS_DATA), q, k => k);
+      if (boss && (/(boss|respawn|spawn|di mana|dimana|lokasi|berapa lama)/.test(nq) || norm(boss).length > 3)) {
+        const b = BOSS_DATA[boss];
+        let out = `👹 ${boss}`;
+        if (b.respawnMin) out += `\n⏱️ Respawn: ${b.respawnMin} menit setelah dibunuh`;
+        else if (b.respawnText && b.respawnText !== '-') out += `\n⏱️ Respawn: ${b.respawnText}`;
+        if (b.location) out += `\n📍 Lokasi spawn: ${b.location}`;
+        out += `\n\nMau dihitung otomatis? Buka menu Boss Timer, tulis nama "${boss}", set jam kill-nya — sirine bunyi 2 menit sebelum spawn.`;
+        return out;
+      }
+    }
+    // Crafting
+    if (typeof DATA !== 'undefined') {
+      const item = findIn(DATA.crafting, q, i => i.n);
+      if (item && /(craft|buat|bikin|bahan|resep|dapat|drop|di mana|dimana)/.test(nq)) {
+        let out = `🔨 ${item.n} (Lv ${item.lv || '-'}, ${item.cls || 'All'})`;
+        if (item.mat) out += `\n📦 Bahan / cara dapat: ${item.mat}`;
+        if (item.where && item.where.length) out += `\n📍 Ke mana: ${item.where.join('; ')}`;
+        out += `\n\nDetail lengkapnya ada di menu Crafting, cari "${item.n}".`;
+        return out;
+      }
+      const quest = findIn(DATA.quests, q, i => i.n);
+      if (quest && /(quest|misi|langkah|step)/.test(nq)) {
+        const first = quest.steps.slice(0, 3).map((s, i) => `${i + 1}. ${s.o}`).join('\n');
+        return `📜 Quest "${quest.n}" — ${quest.steps.length} langkah.\nMulai: ${quest.start || '-'}\n${first}\n\nLangkah lengkapnya berbahasa Indonesia ada di menu Quest.`;
+      }
+      const map = findIn(DATA.maps, q, i => i.n);
+      if (map && /(ke |rute|portal|jalan|pergi|map|tempat)/.test(nq)) {
+        return `🗺️ ${map.n}\nMonster di sana: ${map.monsters.slice(0, 6).map(m => m.n + ' (Lv ' + m.lv + ')').join(', ')}\n\nRute langkah demi langkah dari village (Lanos/Siras) ada di menu Tempat & Portal — pilih "${map.n}".`;
+      }
+    }
+    if (/(enchant|stat|damage|defense|senjata|gear|armor)/.test(nq))
+      return '⚔️ Soal stat: buka menu Stat List, pilih job kamu (Warrior/Ranger/Breaker/Magician) — damage & defense semua senjata/gear dari +0 sampai +15 langsung tampil, lengkap dengan rate sukses enchant-nya.';
+    if (/(timer|sirine|alert)/.test(nq))
+      return '⏰ Boss Timer ada di menu Boss Timer: tulis nama boss, jam kill, dan durasi respawn. Info boss langsung muncul, yang mau spawn naik ke atas, dan sirine pemadam bunyi 10 detik saat 2 menit sebelum spawn. Tombol "Sudah Standby" buat mematikan sirinenya.';
+    return 'Maaf, aku hanya menjawab seputar TWOM ya 🎧 Coba tanya soal event, redeem code, nama boss (mis. "boss Bulldozer di mana?"), crafting (mis. "cara crafting Hunter Bow"), quest, atau rute ke suatu map. Kalau belum ketemu, cek juga menu-menunya — datanya lengkap di sana.';
+  }
+})();
+</script>
 
 </section>
 </main>
@@ -1154,189 +1330,6 @@ renderCraft();renderQuest();renderMaps();
   renderTimers();
   setInterval(renderTimers, 500);
 
-</script>
-<!-- ===== Asisten Kooii (Sima) — hanya seputar TWOM ===== -->
-<style>
-#kooiiBtn{position:fixed;right:16px;bottom:16px;z-index:9998;width:64px;height:64px;border-radius:50%;
- border:2px solid #f5c542;background:#16224d;box-shadow:0 8px 24px rgba(0,0,0,.5);cursor:pointer;padding:4px}
-#kooiiBtn svg{width:100%;height:100%}
-#kooiiPanel{position:fixed;right:16px;bottom:90px;z-index:9999;width:min(370px,92vw);height:min(540px,76vh);
- display:none;flex-direction:column;background:#0d1428;border:1px solid #f5c542;border-radius:18px;
- box-shadow:0 14px 40px rgba(0,0,0,.6);overflow:hidden;color:#f1f5ff;font-family:system-ui,sans-serif}
-#kooiiPanel.open{display:flex}
-.kooii-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#16224d}
-.kooii-head svg{width:42px;height:42px;flex:none}
-.kooii-head b{font-size:1rem}.kooii-head small{display:block;color:#9aa7c7;font-size:.75rem}
-.kooii-head button{margin-left:auto;background:none;border:0;color:#fff;font-size:1.2rem;cursor:pointer}
-#kooiiMsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
-.kmsg{max-width:88%;padding:9px 12px;border-radius:14px;line-height:1.45;font-size:.92rem;white-space:pre-line;word-break:break-word}
-.kmsg.bot{background:#24306b;align-self:flex-start;border-bottom-left-radius:4px}
-.kmsg.me{background:#f5c542;color:#16224d;align-self:flex-end;border-bottom-right-radius:4px;font-weight:600}
-.kchips{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px}
-.kchips button{background:#24306b;color:#f1f5ff;border:1px solid #3b4a8a;border-radius:999px;
- padding:7px 12px;cursor:pointer;font-size:.85rem}
-.kooii-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #24306b}
-#kooiiInput{flex:1;background:#16224d;border:1px solid #3b4a8a;border-radius:12px;color:#fff;
- padding:11px 12px;font-size:16px;min-width:0}
-.kooii-form button{background:#f5c542;color:#16224d;border:0;border-radius:12px;padding:0 16px;
- font-weight:800;cursor:pointer}
-</style>
-<button id="kooiiBtn" title="Tanya Asisten Kooii" aria-label="Tanya Asisten Kooii"></button>
-<div id="kooiiPanel">
-  <div class="kooii-head"><span id="kooiiHeadIcon"></span>
-    <div><b>Asisten Kooii</b><small>Sima • khusus TWOM: event, redeem code, boss, crafting, quest</small></div>
-    <button onclick="toggleKooii()" aria-label="Tutup">✕</button></div>
-  <div id="kooiiMsgs"></div>
-  <div class="kchips">
-    <button onclick="askKooii('Event terbaru apa?')">🎉 Event terbaru</button>
-    <button onclick="askKooii('Redeem code terbaru apa?')">🎁 Redeem code</button>
-    <button onclick="askKooii('Boss DEVILANG respawn berapa lama dan di mana?')">👹 Info boss</button>
-    <button onclick="askKooii('Cara crafting Hunter Bow gimana?')">🔨 Crafting</button>
-  </div>
-  <div class="kooii-form">
-    <input id="kooiiInput" placeholder="Tanya seputar TWOM…" autocomplete="off">
-    <button onclick="sendKooii()">Kirim</button>
-  </div>
-</div>
-<script>
-(function(){
-  // Ikon mob Kooii pakai headset (gambar vektor buatan sendiri)
-  const KOOII_SVG = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-    <ellipse cx="50" cy="56" rx="34" ry="30" fill="#7dd3fc"/>
-    <ellipse cx="50" cy="66" rx="20" ry="16" fill="#e0f2fe"/>
-    <circle cx="38" cy="50" r="5" fill="#16224d"/><circle cx="62" cy="50" r="5" fill="#16224d"/>
-    <circle cx="39.5" cy="48.5" r="1.6" fill="#fff"/><circle cx="63.5" cy="48.5" r="1.6" fill="#fff"/>
-    <path d="M42 62 Q50 68 58 62" stroke="#16224d" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <circle cx="28" cy="60" r="5" fill="#fda4af" opacity=".8"/><circle cx="72" cy="60" r="5" fill="#fda4af" opacity=".8"/>
-    <path d="M50 26 Q54 14 64 12" stroke="#38bdf8" stroke-width="4" fill="none" stroke-linecap="round"/>
-    <circle cx="66" cy="12" r="5" fill="#f5c542"/>
-    <path d="M16 52 A36 36 0 0 1 84 52" stroke="#16224d" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <rect x="8" y="48" width="14" height="24" rx="7" fill="#f5c542"/>
-    <rect x="78" y="48" width="14" height="24" rx="7" fill="#f5c542"/>
-    <path d="M84 72 Q84 86 66 86" stroke="#16224d" stroke-width="5" fill="none" stroke-linecap="round"/>
-    <circle cx="63" cy="86" r="6" fill="#ef4444"/>
-  </svg>`;
-  document.getElementById('kooiiBtn').innerHTML = KOOII_SVG;
-  document.getElementById('kooiiHeadIcon').innerHTML = KOOII_SVG;
-
-  const msgs = document.getElementById('kooiiMsgs');
-  let greeted = false;
-  window.toggleKooii = function(){
-    const p = document.getElementById('kooiiPanel');
-    p.classList.toggle('open');
-    if (p.classList.contains('open') && !greeted) {
-      greeted = true;
-      addMsg('bot', 'Halo! Aku Kooii 🎧 Asisten Namina Twom. Aku hanya menjawab seputar TWOM ya: event, redeem code, boss & respawn, crafting, quest, rute portal, dan stat.\n\nContoh: "event terbaru apa?", "redeem code terbaru?", "boss Bulldozer di mana?", "cara crafting Hunter Bow?"');
-    }
-    if (p.classList.contains('open')) document.getElementById('kooiiInput').focus();
-  };
-  document.getElementById('kooiiBtn').addEventListener('click', toggleKooii);
-  document.getElementById('kooiiInput').addEventListener('keydown', e => {
-    if (e.key === 'Enter') sendKooii();
-  });
-  function addMsg(who, text){
-    const d = document.createElement('div');
-    d.className = 'kmsg ' + who; d.textContent = text;
-    msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
-  }
-  window.sendKooii = function(){
-    const inp = document.getElementById('kooiiInput');
-    const q = inp.value.trim(); if (!q) return;
-    inp.value = ''; askKooii(q);
-  };
-  window.askKooii = function(q){
-    addMsg('me', q);
-    setTimeout(() => addMsg('bot', answerKooii(q)), 250);
-  };
-
-  // Info event & redeem code — diperbarui Sima. Terakhir dicek 24 Des 2026.
-  const EVENT_INFO =
-`🎉 Event & kabar TWOM (dicek 24 Des 2026):
-
-• TWOM Web Shop: ada FREE Web Shop Weekly Gift yang bisa di-redeem tiap minggu di imo-shop.com2us.com
-• TWOM versi PC (BETA) sudah dibuka, khusus Server Ganesha — main di withhive.com/games/32
-• Style Room baru: atur kostum, rambut, ekspresi, dan pose (dari update Costume Shop)
-• Event Find the Missing Pose (NPC Lumi & Toto), Weapon of Fantasy (NPC Yuria), Horizon of Experience (NPC Matro), dan Hot Time ATK+EXP 10% berakhir 9 Des — sudah selesai, tunggu event berikutnya ya.
-
-Event resmi biasanya diumumkan di brand page & Discord TWOM. Tanya aku lagi nanti, info ini ku-update berkala.`;
-  const REDEEM_INFO =
-`🎁 Redeem code TWOM (dicek 24 Des 2026):
-
-Saat ini belum ada kode kupon aktif yang terkonfirmasi resmi. Hati-hati situs "kode gratis" yang tidak jelas — banyak yang palsu.
-
-Yang pasti bisa kamu klaim:
-• FREE Web Shop Weekly Gift di imo-shop.com2us.com (reset tiap minggu)
-
-Kode kupon resmi TWOM biasanya dibagikan lewat brand page, Discord, dan Facebook resmi TWOM, lalu ditukar lewat menu Coupon Exchange di dalam game. Kalau ada kode baru yang terkonfirmasi, akan kutampilkan di sini.`;
-
-  const norm = s => (s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-  function findIn(list, q, getName){
-    const nq = ' ' + norm(q) + ' ';
-    let best = null, bestScore = 0;
-    for (const item of list) {
-      const name = norm(getName(item));
-      if (!name) continue;
-      let score = 0;
-      if (nq.includes(' ' + name + ' ')) score = name.length + 100;
-      else {
-        const words = name.split(' ').filter(w => w.length > 2);
-        const hit = words.filter(w => nq.includes(' ' + w + ' ')).length;
-        if (hit) score = hit * 10 + (hit === words.length ? 50 : 0);
-      }
-      if (score > bestScore) { bestScore = score; best = item; }
-    }
-    return bestScore >= 10 ? best : null;
-  }
-
-  function answerKooii(q){
-    const nq = norm(q);
-    if (/(redeem|kupon|coupon|kode|code|gift|hadiah gratis)/.test(nq)) return REDEEM_INFO;
-    if (/(event|acara|hot time|maintenance|update|terbaru)/.test(nq)) return EVENT_INFO;
-    if (/(halo|hai|hello|pagi|siang|malam)/.test(nq) && nq.length < 20)
-      return 'Halo juga! 🎧 Mau tanya apa soal TWOM? Event, redeem code, boss, crafting, quest — gas aja.';
-    if (/(terima kasih|makasih|thanks)/.test(nq))
-      return 'Sama-sama! Semoga drop-nya wangi hari ini 🍀';
-
-    // Boss / mob
-    if (typeof BOSS_DATA !== 'undefined') {
-      const boss = findIn(Object.keys(BOSS_DATA), q, k => k);
-      if (boss && (/(boss|respawn|spawn|di mana|dimana|lokasi|berapa lama)/.test(nq) || norm(boss).length > 3)) {
-        const b = BOSS_DATA[boss];
-        let out = `👹 ${boss}`;
-        if (b.respawnMin) out += `\n⏱️ Respawn: ${b.respawnMin} menit setelah dibunuh`;
-        else if (b.respawnText && b.respawnText !== '-') out += `\n⏱️ Respawn: ${b.respawnText}`;
-        if (b.location) out += `\n📍 Lokasi spawn: ${b.location}`;
-        out += `\n\nMau dihitung otomatis? Buka menu Boss Timer, tulis nama "${boss}", set jam kill-nya — sirine bunyi 2 menit sebelum spawn.`;
-        return out;
-      }
-    }
-    // Crafting
-    if (typeof DATA !== 'undefined') {
-      const item = findIn(DATA.crafting, q, i => i.n);
-      if (item && /(craft|buat|bikin|bahan|resep|dapat|drop|di mana|dimana)/.test(nq)) {
-        let out = `🔨 ${item.n} (Lv ${item.lv || '-'}, ${item.cls || 'All'})`;
-        if (item.mat) out += `\n📦 Bahan / cara dapat: ${item.mat}`;
-        if (item.where && item.where.length) out += `\n📍 Ke mana: ${item.where.join('; ')}`;
-        out += `\n\nDetail lengkapnya ada di menu Crafting, cari "${item.n}".`;
-        return out;
-      }
-      const quest = findIn(DATA.quests, q, i => i.n);
-      if (quest && /(quest|misi|langkah|step)/.test(nq)) {
-        const first = quest.steps.slice(0, 3).map((s, i) => `${i + 1}. ${s.o}`).join('\n');
-        return `📜 Quest "${quest.n}" — ${quest.steps.length} langkah.\nMulai: ${quest.start || '-'}\n${first}\n\nLangkah lengkapnya berbahasa Indonesia ada di menu Quest.`;
-      }
-      const map = findIn(DATA.maps, q, i => i.n);
-      if (map && /(ke |rute|portal|jalan|pergi|map|tempat)/.test(nq)) {
-        return `🗺️ ${map.n}\nMonster di sana: ${map.monsters.slice(0, 6).map(m => m.n + ' (Lv ' + m.lv + ')').join(', ')}\n\nRute langkah demi langkah dari village (Lanos/Siras) ada di menu Tempat & Portal — pilih "${map.n}".`;
-      }
-    }
-    if (/(enchant|stat|damage|defense|senjata|gear|armor)/.test(nq))
-      return '⚔️ Soal stat: buka menu Stat List, pilih job kamu (Warrior/Ranger/Breaker/Magician) — damage & defense semua senjata/gear dari +0 sampai +15 langsung tampil, lengkap dengan rate sukses enchant-nya.';
-    if (/(timer|sirine|alert)/.test(nq))
-      return '⏰ Boss Timer ada di menu Boss Timer: tulis nama boss, jam kill, dan durasi respawn. Info boss langsung muncul, yang mau spawn naik ke atas, dan sirine pemadam bunyi 10 detik saat 2 menit sebelum spawn. Tombol "Sudah Standby" buat mematikan sirinenya.';
-    return 'Maaf, aku hanya menjawab seputar TWOM ya 🎧 Coba tanya soal event, redeem code, nama boss (mis. "boss Bulldozer di mana?"), crafting (mis. "cara crafting Hunter Bow"), quest, atau rute ke suatu map. Kalau belum ketemu, cek juga menu-menunya — datanya lengkap di sana.';
-  }
-})();
 </script>
 </body>
 </html>
