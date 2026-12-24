@@ -630,7 +630,7 @@ Kalau notice resmi nanti membagikan coupon code, langsung ku-update di sini leng
     return out.trim();
   }
   function answerKooii(q){
-    const nq = expandSynonyms(correctTypos(norm(q)));
+    const nq = correctTypos(expandSynonyms(norm(q)));
     if (/(redeem|kupon|coupon|kode|code|gift|hadiah gratis)/.test(nq)) return REDEEM_INFO;
     if (/(profit|untung|gold|farming|farm|cuan|kaya|jual|dagang|market)/.test(nq))
       return `💰 Cara profit dari event yang sedang jalan:
