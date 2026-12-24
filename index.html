@@ -1331,6 +1331,18 @@ body.backbtn-hidden .backbtn{opacity:0;transform:translateY(-160%);pointer-event
   .jobhero .jobimg{min-height:0}
 }
 
+
+.manual-smart-modes{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0}
+.manual-smart-mode{display:block;cursor:pointer;border:2px solid rgba(147,168,255,.45);background:rgba(10,18,48,.72);border-radius:14px;padding:12px;color:#e8eefc}
+.manual-smart-mode input{margin-right:6px}
+.manual-smart-mode b{color:#fff;display:block;font-size:1rem;margin-bottom:4px}
+.manual-smart-mode span{font-size:.88rem;line-height:1.45;color:#cbd5e1;display:block}
+.manual-smart-mode:has(input:checked){border-color:#f5c542;background:linear-gradient(165deg,rgba(120,84,8,.92),rgba(58,40,4,.95));box-shadow:0 0 0 2px rgba(245,197,66,.3)}
+.manual-smart-summary{margin-top:12px;background:rgba(10,18,48,.78);border:1px dashed rgba(245,197,66,.65);border-radius:14px;padding:12px 14px;line-height:1.65;color:#e8eefc}
+.manual-smart-summary b{color:#ffd968}
+.btn-manual-confirm{width:100%;padding:16px;font-size:1.08rem;font-weight:800;border-radius:14px;border:2px solid #86efac;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;cursor:pointer;margin-top:12px}
+.btn-manual-confirm:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.4)}
+@media(max-width:700px){.manual-smart-modes{grid-template-columns:1fr}}
 footer{text-align:center}
 </style>
 <script>function showMenu(id){document.querySelectorAll('main section').forEach(function(x){x.classList.toggle('active',x.id===id)});document.body.setAttribute('data-page',id);window.scrollTo({top:0,behavior:'smooth'});}function showJob(name){showMenu('job-'+name);}document.addEventListener('DOMContentLoaded',function(){try{localStorage.removeItem('namina_lang')}catch(e){}document.body.setAttribute('data-page','home');var tb=document.getElementById('toTopBtn');if(tb){window.addEventListener('scroll',function(){tb.classList.toggle('show',window.scrollY>320);},{passive:true});}});</script>
@@ -1404,7 +1416,7 @@ footer{text-align:center}
 <h3>ℹ️ Cara Pakai Boss Timer</h3>
 <ol>
 <li><b>Otomatis — khusus boss yang kamu kill sendiri:</b> beri <b>nama boss dengan benar</b>, lalu <b>hanya tekan “Sudah Dikill” setelah boss-nya benar-benar dikill di depan matamu</b> (olehmu/partymu). Jangan ditekan dari info orang lain. Next spawn dihitung otomatis dari data respawn + lokasi spawn dan dikunci mengikuti <b>jam perangkat &amp; zona waktu lokasimu</b> — <b>tidak perlu edit waktu</b>.</li>
-<li><b>Manual — untuk info dari orang lain:</b> masukkan <b>nama boss-nya</b> dan waktunya: pilih <b>jam terakhir kali dikill + durasi respawn</b>, atau langsung <b>jam kapan boss akan spawn</b>. Nama boleh dikosongkan bila hanya ingin timer bebas.</li>
+<li><b>Manual — untuk info dari orang lain, ada 3 mode:</b> <b>🕐 Jam Terakhir Kill</b> (nama boss + jam kill, respawn dicocokkan otomatis dari database), <b>⏳ Berapa Menit Lagi Spawn</b> (langsung hitung mundur dari menit yang kamu masukkan), atau <b>Default</b> (jam kill/jam spawn + durasi respawn isi sendiri). Di mode Jam Terakhir Kill &amp; Menit Lagi, cek ringkasan hasil hitungannya lalu tekan tombol <b>Konfirmasi &amp; Jalankan Timer</b>.</li>
 <li>Pilih dulu <b>Manual</b> atau <b>Otomatis</b> di bawah ini — menu isian baru muncul setelah kamu memilih.</li>
 <li><b>Share:</b> tekan <b>“Share Semua Timer”</b> untuk mengirim <b>seluruh list timer aktif</b> dalam satu link (mis. ke teman sebelum tidur). Teman yang membuka link langsung punya semua timer-nya dengan <b>sisa waktu persis sama</b>, tanpa setting apa pun — tinggal diteruskan.</li>
 <li><b>Notifikasi:</b> tekan <b>“Aktifkan Notifikasi”</b> dan izinkan, supaya <b>2 menit sebelum spawn</b> notifikasi boss muncul dan berbunyi di HP walau kamu sedang di aplikasi lain (mis. scroll TikTok). Suaranya mengikuti suara notifikasi HP; sirine kencang tetap bunyi di halaman ini. Halaman timer jangan ditutup.</li>
@@ -1412,7 +1424,7 @@ footer{text-align:center}
 </ol>
 </div>
 <div class="boss-mode-row">
-<button type="button" class="boss-mode-btn" id="modeBtnManual" onclick="chooseBossMode('manual')"><span class="bm-ico"><img class="mode-ico" src="data:image/webp;base64,UklGRvADAABXRUJQVlA4WAoAAAAQAAAAIgAAKwAAQUxQSGwAAAABDzD/ERHCUWzbbXPdl2Zg0chO0CRo6TgEwcv0m55AiOj/BMAEEIGcPpWXi8DNBnQg68hSA0Xju4ta3dRGdfjmoPLNrOld0fhuqYGsI7y5OcDFBhbrCqj5tH+5NMChApb8cRmAEoE5ASUCywBWUDggXgMAANARAJ0BKiMALAA+MRaJQyIhIRVarKwgAwSgC1G4UFMS95e9Xs7/2b1AbYDzAedV6K/9Vvp+81/46tjcoCfMfc85BiwGka/3LjBu8vM5/e/uM+Dr+v8kfzn7AP8b/nX+q/sX7rf4D5dPXt6FP6YmHWAGH1LVKxhO/qAW5oMqqs5DvX51TUbiR8mrRnlceIErst9YNdujasAA/v/5INK3Z2tHa7fbmBByVePt1Nln+rCO3xaYHzEcsq84EaqwWKwjq5nsp/rXpgJ5Warj+V+3wL1Rg00GwS3alsauyv7z3dkhm/fi4K2zh///Ik3P+b6B3y2Uf493dnTjugCZnwX/oK0qggMjaXfL1gK47IWf3/uHKP89rdKEpFikZ2+UDm0tL9kzWR8Mf/qcrEbpNCBZNAe1tQJT2RmUTc22Og9/Xtvpmn5pm283cCkAc2bJqbsC91IUzhOYWYSoCN3nbh0vB0dsdV1MD5itv+2NYbpuriq+95+TQIPWcHEm1gA4eLS3dHAxtYJ+G8vzNnGWv/PZP5E+v9sfhZjZ/sp0ekFLvPPdwlYW7mBx/DPXn+n/Vr/ReV7//5/+cn9tXgP0lxwdOqNDt7d+29GxoL4P3RCwSDRXegGiQH1XmPz9b1RdsY6raryDNg4n6wKEJmMtgbc9jzmD5TByhPcP6F+hxDtxxyvzYv+SHd05n6MqFDDMDEKPZbyjDEmU2qO87zgSvhND3dBEeDz1bkGoKl+mfgRtBgJEhytG9gUjp1MPdvYkNsOElsJFSUAdLUEbHXzVa8sIGafgyNFVmkVi7Wa3ve++t8X/Gv0RexMFantQGPxxJ/9ZXVe7Owwofc+xWCo9rAh/rnec5dwzMldkDtGO//4OD+DviAnJ4JvydnCeA4cprkXHVfIbrwHABmNfp16KnWa8TZIhF3bl6PlBVf3U83GVwTnX2aKi4spJpZD4XsH1mT46/vqV/2xZv9ev0kYPuNF5One93bnnY38Fk///8fbP/L4g6Y3P8ORpNpTFGZQf9oq///ly1+Zf7bb7Wpvdv5SY2hyEc2vp5p4KeNotne0LB38m0/9lhQC0UJf5qzumtE+bLYFMKUYPGVP///rfwU0DPPZ4nyxH+m+eHU0Tk5vIGDA/0YIBn8Fe8G81HAAAAAA=" alt="Ikon Manual"></span><span class="bm-title">Manual</span><span class="bm-desc">Nama bebas (boleh kosong), jam kill &amp; durasi respawn kamu isi sendiri.</span></button>
+<button type="button" class="boss-mode-btn" id="modeBtnManual" onclick="chooseBossMode('manual')"><span class="bm-ico"><img class="mode-ico" src="data:image/webp;base64,UklGRvADAABXRUJQVlA4WAoAAAAQAAAAIgAAKwAAQUxQSGwAAAABDzD/ERHCUWzbbXPdl2Zg0chO0CRo6TgEwcv0m55AiOj/BMAEEIGcPpWXi8DNBnQg68hSA0Xju4ta3dRGdfjmoPLNrOld0fhuqYGsI7y5OcDFBhbrCqj5tH+5NMChApb8cRmAEoE5ASUCywBWUDggXgMAANARAJ0BKiMALAA+MRaJQyIhIRVarKwgAwSgC1G4UFMS95e9Xs7/2b1AbYDzAedV6K/9Vvp+81/46tjcoCfMfc85BiwGka/3LjBu8vM5/e/uM+Dr+v8kfzn7AP8b/nX+q/sX7rf4D5dPXt6FP6YmHWAGH1LVKxhO/qAW5oMqqs5DvX51TUbiR8mrRnlceIErst9YNdujasAA/v/5INK3Z2tHa7fbmBByVePt1Nln+rCO3xaYHzEcsq84EaqwWKwjq5nsp/rXpgJ5Warj+V+3wL1Rg00GwS3alsauyv7z3dkhm/fi4K2zh///Ik3P+b6B3y2Uf493dnTjugCZnwX/oK0qggMjaXfL1gK47IWf3/uHKP89rdKEpFikZ2+UDm0tL9kzWR8Mf/qcrEbpNCBZNAe1tQJT2RmUTc22Og9/Xtvpmn5pm283cCkAc2bJqbsC91IUzhOYWYSoCN3nbh0vB0dsdV1MD5itv+2NYbpuriq+95+TQIPWcHEm1gA4eLS3dHAxtYJ+G8vzNnGWv/PZP5E+v9sfhZjZ/sp0ekFLvPPdwlYW7mBx/DPXn+n/Vr/ReV7//5/+cn9tXgP0lxwdOqNDt7d+29GxoL4P3RCwSDRXegGiQH1XmPz9b1RdsY6raryDNg4n6wKEJmMtgbc9jzmD5TByhPcP6F+hxDtxxyvzYv+SHd05n6MqFDDMDEKPZbyjDEmU2qO87zgSvhND3dBEeDz1bkGoKl+mfgRtBgJEhytG9gUjp1MPdvYkNsOElsJFSUAdLUEbHXzVa8sIGafgyNFVmkVi7Wa3ve++t8X/Gv0RexMFantQGPxxJ/9ZXVe7Owwofc+xWCo9rAh/rnec5dwzMldkDtGO//4OD+DviAnJ4JvydnCeA4cprkXHVfIbrwHABmNfp16KnWa8TZIhF3bl6PlBVf3U83GVwTnX2aKi4spJpZD4XsH1mT46/vqV/2xZv9ev0kYPuNF5One93bnnY38Fk///8fbP/L4g6Y3P8ORpNpTFGZQf9oq///ly1+Zf7bb7Wpvdv5SY2hyEc2vp5p4KeNotne0LB38m0/9lhQC0UJf5qzumtE+bLYFMKUYPGVP///rfwU0DPPZ4nyxH+m+eHU0Tk5vIGDA/0YIBn8Fe8G81HAAAAAA=" alt="Ikon Manual"></span><span class="bm-title">Manual</span><span class="bm-desc">3 mode: jam terakhir kill (auto database), menit lagi spawn, atau Default isi sendiri.</span></button>
 <button type="button" class="boss-mode-btn" id="modeBtnAuto" onclick="chooseBossMode('auto')"><span class="bm-ico"><img class="mode-ico" src="data:image/webp;base64,UklGRsgEAABXRUJQVlA4WAoAAAAQAAAAKwAAJAAAQUxQSGEAAAABDzD/ERHCUSTbrjI/snwSkPIs4eDjAEtPCsHAWxIuf8jBQUT/A6IDMAHFDGydgKofjtp8C+3e1cRaXf5d1MxWnaiqhGo3qy5UTb/PqovXuOqlW4UeILSD40vVBspGADIAAFZQOCBABAAAkBgAnQEqLAAlAD4xFohDIiEhFxwEACADBKAJ0yhBCmrcWB7vAr25PmA6DG8Qc+t7Lt0AeJ/88/Dv9mfVHu++JfYfKA/bvyu5AfbjiD3rLh39F/yn5geUfgr8zz/ZfkzzRfcHsAfyj+u/677Vfhh/s/uV9kHzp/qv7R+6H0Bfyz+jf4j+y/uZ/Yv//9SXsV9Cv9XFfw1Gh/ZZzACmxxejikHPJMO2EIDCZ73FLd+na/5T/JcxUmf0s+PmKy+ZdOb2/r8ue+aCEAItUJnW+AD+/+cYb/+K4eBqqb39ATyIHGb2Dgi0z5mgke0SIKF386r/63eRSBASVU8c1nyNw116K57kzkZMsKctETaOGo2sF33WFSv5saOWTCQtDBFwISmxqGw5ZhEMWbfgKirLvs+xPG99sD8+6Tm/LaKjH5bCjPF6WJb4xRv+CkL12RBhVMcpa+6FHVQBLn/LNYlCd7t9j2YMfOEHaLHhzStNLZ0Hn3/JzShx0p1YIXECYa1a5lvGQd+4L5v3C+sfgx/ihWV6bZPt8QTeVTeGF8Ps5GvTYHw1Qy99jGh3v7674/KrPeetOJ9m4FqLd+sB23CVLBO/Y5f5oxIo1XIYu0t30YFza+F8lhG5kv/8AgbK2h0kGHWRSrlT3ruTE5BzL7HGAP9qEEXEcTRrbvntn7/B9mujqb5jUEXuSERcLW7vEunmGhv0g0k1g5dWz9mlA9M0PqykJG6lgz7KwrY2HWnKJdKmdkEa6R1eJGMgzt3uoTEid1bWsO9MwHgNHgC/0BfSFZND/COu7k+/0E74ASN4zjK9bP3eqrsftNoOecu34rE5fsI6btzk3PsK1hnDpNsu6wZe23HsrM0j1YBXZMW19vmXs4BJeNLYyfgB9oG2vhxRlQcRuuq8KLngtDRqe+UMfWN/BxYHnWZha/eLjt+OADYYx+CWk+1tDd9Q9iTgzW0VVQln6aU8QAnshdT+KjHIqV/cGLM+6O1M24sZU6CJcfZcaQ2s1ofP+LgEJD2rGnGKb9O5wYc77/LdCliwMNpJY7qeQcPnvpbKzdKHKSWZDFjc87d072r1GK/pf8nk+4RkenNejzycQaZ0v2pfVtDLHPtAK0BHf+xwWeRwOf162olaQzKmJgS6iW97uZQhkmB8hXogd2vMmGr5emmp0Kg9odXp9hU/ce7/KE/rTSScVIq04SbQRTvM6KK2j3+bp9RKi/hzkmI16+XX62gtUccjzb5n+vxR9Frg1kAXeMD5Jv0VmrlT9LNTfsX0MQJPmBSE95iU7XdbN33H63WUWXX5wK38w4dfv1gJUsK3gyJxWfydSCmmPHSso1jf1HXX5in56DlwmentMl+STQ/v3dyr8KhtHogElaw9w81rtXC4KWbOh3/6/jfIO4H35klE7u8LJYC+P+wRIfDm2Gjj/5/g///uPnd/UZc9l6jLcoLBYlrgAAA=" alt="Ikon Otomatis"></span><span class="bm-title">Otomatis</span><span class="bm-desc">Tulis nama boss yang benar, tekan “Sudah Dikill” — respawn, lokasi &amp; next spawn otomatis dari data boss.</span></button>
 </div>
 
@@ -1430,7 +1442,44 @@ footer{text-align:center}
   <div class="card" id="bossFormCard" style="display:none">
     <div class="boss-panel" id="panelManual">
     <h3 style="margin-top:0;color:#fff"><img class="mode-ico-sm" src="data:image/webp;base64,UklGRvADAABXRUJQVlA4WAoAAAAQAAAAIgAAKwAAQUxQSGwAAAABDzD/ERHCUWzbbXPdl2Zg0chO0CRo6TgEwcv0m55AiOj/BMAEEIGcPpWXi8DNBnQg68hSA0Xju4ta3dRGdfjmoPLNrOld0fhuqYGsI7y5OcDFBhbrCqj5tH+5NMChApb8cRmAEoE5ASUCywBWUDggXgMAANARAJ0BKiMALAA+MRaJQyIhIRVarKwgAwSgC1G4UFMS95e9Xs7/2b1AbYDzAedV6K/9Vvp+81/46tjcoCfMfc85BiwGka/3LjBu8vM5/e/uM+Dr+v8kfzn7AP8b/nX+q/sX7rf4D5dPXt6FP6YmHWAGH1LVKxhO/qAW5oMqqs5DvX51TUbiR8mrRnlceIErst9YNdujasAA/v/5INK3Z2tHa7fbmBByVePt1Nln+rCO3xaYHzEcsq84EaqwWKwjq5nsp/rXpgJ5Warj+V+3wL1Rg00GwS3alsauyv7z3dkhm/fi4K2zh///Ik3P+b6B3y2Uf493dnTjugCZnwX/oK0qggMjaXfL1gK47IWf3/uHKP89rdKEpFikZ2+UDm0tL9kzWR8Mf/qcrEbpNCBZNAe1tQJT2RmUTc22Og9/Xtvpmn5pm283cCkAc2bJqbsC91IUzhOYWYSoCN3nbh0vB0dsdV1MD5itv+2NYbpuriq+95+TQIPWcHEm1gA4eLS3dHAxtYJ+G8vzNnGWv/PZP5E+v9sfhZjZ/sp0ekFLvPPdwlYW7mBx/DPXn+n/Vr/ReV7//5/+cn9tXgP0lxwdOqNDt7d+29GxoL4P3RCwSDRXegGiQH1XmPz9b1RdsY6raryDNg4n6wKEJmMtgbc9jzmD5TByhPcP6F+hxDtxxyvzYv+SHd05n6MqFDDMDEKPZbyjDEmU2qO87zgSvhND3dBEeDz1bkGoKl+mfgRtBgJEhytG9gUjp1MPdvYkNsOElsJFSUAdLUEbHXzVa8sIGafgyNFVmkVi7Wa3ve++t8X/Gv0RexMFantQGPxxJ/9ZXVe7Owwofc+xWCo9rAh/rnec5dwzMldkDtGO//4OD+DviAnJ4JvydnCeA4cprkXHVfIbrwHABmNfp16KnWa8TZIhF3bl6PlBVf3U83GVwTnX2aKi4spJpZD4XsH1mT46/vqV/2xZv9ev0kYPuNF5One93bnnY38Fk///8fbP/L4g6Y3P8ORpNpTFGZQf9oq///ly1+Zf7bb7Wpvdv5SY2hyEc2vp5p4KeNotne0LB38m0/9lhQC0UJf5qzumtE+bLYFMKUYPGVP///rfwU0DPPZ4nyxH+m+eHU0Tk5vIGDA/0YIBn8Fe8G81HAAAAAA=" alt=""> Timer Manual</h3>
-    <p class="boss-panel-note"><b>Pakai Manual bila dapat info dari orang lain.</b> Masukkan nama boss, lalu pilih salah satu: <b>(A) jam terakhir kali dikill + durasi respawn</b>, atau <b>(B) jam kapan boss akan spawn</b> langsung.</p>
+    <p class="boss-panel-note"><b>Pakai Manual bila dapat info dari orang lain.</b> Pilih salah satu dari 3 mode di bawah ini.</p>
+    <div class="manual-smart-modes" role="radiogroup" aria-label="Mode Timer Manual">
+      <label class="manual-smart-mode"><input type="radio" name="manualSmartMode" value="killdb" checked onchange="updateManualSmartMode()"><b>🕐 Jam Terakhir Kill</b><span>Masukkan nama boss + jam terakhir dikill. Respawn dicocokkan otomatis dari database, lalu dihitung berapa menit lagi spawn.</span></label>
+      <label class="manual-smart-mode"><input type="radio" name="manualSmartMode" value="minutes" onchange="updateManualSmartMode()"><b>⏳ Berapa Menit Lagi Spawn</b><span>Masukkan nama boss + berapa menit lagi boss muncul. Timer langsung hitung mundur sesuai menit itu.</span></label>
+      <label class="manual-smart-mode"><input type="radio" name="manualSmartMode" value="default" onchange="updateManualSmartMode()"><b>⚙️ Default</b><span>Cara lama: jam terakhir dikill / jam akan spawn + durasi respawn kamu isi sendiri.</span></label>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label for="bossName" id="bossNameLabel">Nama Boss / Mini Boss</label>
+        <input type="text" id="bossName" list="manualBossNameList" placeholder="Contoh: DEVILANG" autocomplete="off" oninput="updateManualSmartSummary()">
+        <datalist id="manualBossNameList"></datalist>
+      </div>
+    </div>
+    <div id="manualSmartKillFields">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="smartKillTime">Jam Terakhir Kali Dikill (HH:MM:SS)</label>
+          <input type="time" id="smartKillTime" step="1" oninput="smartKillTimeEdited=true;updateManualSmartSummary()">
+        </div>
+      </div>
+    </div>
+    <div id="manualSmartMinutesFields" style="display:none">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="manualMinutes">Berapa Menit Lagi Boss Muncul?</label>
+          <input type="number" id="manualMinutes" min="1" step="1" placeholder="Contoh: 42" oninput="updateManualSmartSummary()">
+        </div>
+      </div>
+    </div>
+    <div id="manualSmartConfirmBox">
+      <div class="manual-smart-summary" id="manualSmartSummary">Isi nama boss dan waktunya — hasil hitungannya langsung tampil di sini.</div>
+      <button type="button" class="btn-manual-confirm" id="manualConfirmBtn" onclick="confirmManualSmartTimer()" disabled>✅ Konfirmasi &amp; Jalankan Timer</button>
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="setNow();updateManualSmartSummary()">Set Jam Sekarang</button>
+        <button class="btn-secondary" onclick="testSound()">Tes Suara</button>
+      </div>
+    </div>
+    <div id="manualDefaultFields" style="display:none">
     <div class="form-grid">
       <div class="form-group full">
         <label>Cara isi waktu</label>
@@ -1438,10 +1487,6 @@ footer{text-align:center}
           <label style="display:flex;gap:6px;align-items:center;color:#fff"><input type="radio" name="manualInputMode" value="kill" checked onchange="updateManualInputMode()"> Jam terakhir dikill + respawn</label>
           <label style="display:flex;gap:6px;align-items:center;color:#fff"><input type="radio" name="manualInputMode" value="spawn" onchange="updateManualInputMode()"> Jam akan spawn langsung</label>
         </div>
-      </div>
-      <div class="form-group full">
-        <label for="bossName">Nama Boss / Mini Boss (bebas, boleh dikosongkan)</label>
-        <input type="text" id="bossName" placeholder="Contoh: DEVILANG — kosongkan juga boleh, timer sesuai isianmu">
       </div>
       <div class="form-group" id="killTimeGroup">
         <label for="killTime">Jam Terakhir Dikill (HH:MM:SS)</label>
@@ -1460,6 +1505,7 @@ footer{text-align:center}
       <button class="btn-primary" onclick="addTimer()">Mulai Hitung Spawn</button>
       <button class="btn-secondary" onclick="setNow()">Set Jam Sekarang</button>
       <button class="btn-secondary" onclick="testSound()">Tes Suara</button>
+    </div>
     </div>
     </div>
     <div class="boss-panel" id="panelAuto">
@@ -2039,7 +2085,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     document.getElementById('panelAuto').classList.toggle('show', mode === 'auto');
     document.getElementById('modeBtnManual').classList.toggle('active', mode === 'manual');
     document.getElementById('modeBtnAuto').classList.toggle('active', mode === 'auto');
-    if (mode === 'manual') setNow();
+    if (mode === 'manual') { setNow(); updateManualSmartMode(); }
     if (mode === 'auto') updateAutoBossInfo();
   }
   function findBossData(name) {
@@ -2098,10 +2144,13 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   }
   // Isi daftar autocomplete dari data boss tertanam (offline)
   (function fillBossList() {
-    const dl = document.getElementById('bossNameList');
-    if (!dl || typeof BOSS_DATA === 'undefined') return;
-    Object.keys(BOSS_DATA).sort()
-      .forEach(k => { const o = document.createElement('option'); o.value = k; dl.appendChild(o); });
+    if (typeof BOSS_DATA === 'undefined') return;
+    ['bossNameList','manualBossNameList'].forEach(id => {
+      const dl = document.getElementById(id);
+      if (!dl) return;
+      Object.keys(BOSS_DATA).sort()
+        .forEach(k => { const o = document.createElement('option'); o.value = k; dl.appendChild(o); });
+    });
   })();
 
   function testSound() {
@@ -2110,14 +2159,17 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   }
 
   let killTimeEdited = false;
+  let smartKillTimeEdited = false;
   document.getElementById('killTime').addEventListener('input', () => { killTimeEdited = true; });
   function setNow() {
     killTimeEdited = false;
+    smartKillTimeEdited = false;
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
     const ss = String(now.getSeconds()).padStart(2, '0');
     document.getElementById('killTime').value = `${hh}:${mm}:${ss}`;
+    const skt = document.getElementById('smartKillTime'); if (skt) skt.value = `${hh}:${mm}:${ss}`;
   }
 
   function acknowledgeSiren(id) {
@@ -2146,6 +2198,100 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     document.getElementById('killTimeGroup').style.display = mode === 'kill' ? '' : 'none';
     document.getElementById('spawnTimeGroup').style.display = mode === 'spawn' ? '' : 'none';
   }
+
+  // ===== Manual smart: Jam Terakhir Kill (database) / Menit Lagi / Default =====
+  function manualSmartModeValue() {
+    return document.querySelector('input[name="manualSmartMode"]:checked')?.value || 'killdb';
+  }
+  function updateManualSmartMode() {
+    const mode = manualSmartModeValue();
+    document.getElementById('manualSmartKillFields').style.display = mode === 'killdb' ? '' : 'none';
+    document.getElementById('manualSmartMinutesFields').style.display = mode === 'minutes' ? '' : 'none';
+    document.getElementById('manualSmartConfirmBox').style.display = mode === 'default' ? 'none' : '';
+    document.getElementById('manualDefaultFields').style.display = mode === 'default' ? '' : 'none';
+    document.getElementById('bossNameLabel').textContent = mode === 'killdb'
+      ? 'Nama Boss (harus ada di database — pilih dari daftar)'
+      : 'Nama Boss / Mini Boss (bebas, boleh dikosongkan)';
+    document.getElementById('bossName').placeholder = mode === 'killdb'
+      ? 'Contoh: DEVILANG — respawn diambil dari database'
+      : 'Contoh: DEVILANG — kosongkan juga boleh, timer sesuai isianmu';
+    updateManualSmartSummary();
+  }
+  function computeManualSmart() {
+    const mode = manualSmartModeValue();
+    const nameInput = document.getElementById('bossName').value.trim();
+    const now = Date.now();
+    if (mode === 'minutes') {
+      const mins = parseFloat(document.getElementById('manualMinutes').value);
+      if (isNaN(mins) || mins <= 0) return { ok:false, mode, html:'⏳ Masukkan <b>berapa menit lagi</b> boss muncul (angka lebih dari 0) — hasil hitungannya langsung tampil di sini.' };
+      const spawnTimestamp = now + mins * 60000;
+      const name = nameInput || ('Boss #' + (timers.length + 1));
+      return { ok:true, mode, name, nameInput, durationMin: mins, spawnTimestamp,
+        killTimestamp: now, remainMin: Math.ceil(mins),
+        html:'⏳ <b>' + escapeHtml(name) + '</b> akan spawn <b>' + formatMinutes(mins) + ' lagi</b>, pukul <b>' + formatClock(new Date(spawnTimestamp)) + '</b> (' + escapeHtml(deviceTzLabel()) + ').<br>Tekan tombol konfirmasi di bawah untuk menjalankan timernya.' };
+    }
+    if (mode !== 'killdb') return { ok:false, mode, html:'' };
+    if (!nameInput) return { ok:false, mode, html:'🕐 Masukkan <b>nama boss</b> + <b>jam terakhir kali dikill</b> — respawn-nya dicocokkan otomatis dari database, lalu dihitung berapa menit lagi boss muncul.' };
+    const found = findBossData(nameInput);
+    if (!found) return { ok:false, mode, html:'⚠️ Boss <b>' + escapeHtml(nameInput) + '</b> tidak ketemu di database. Periksa ejaannya / pilih dari daftar yang muncul saat mengetik, atau pakai mode <b>⏳ Berapa Menit Lagi Spawn</b> / <b>⚙️ Default</b>.' };
+    const b = found.data;
+    if (b.respawnMin == null) return { ok:false, mode, html:'⚠️ <b>' + escapeHtml(found.key) + '</b> ada di database, tapi <b>waktu respawn-nya belum ada di data</b> — pakai mode <b>⏳ Berapa Menit Lagi Spawn</b> atau <b>⚙️ Default</b> untuk boss ini.' };
+    const timeInput = document.getElementById('smartKillTime').value;
+    if (!timeInput) return { ok:false, mode, html:'🕐 Masukkan <b>jam terakhir kali ' + escapeHtml(found.key) + ' dikill</b> — respawn dari database: <b>' + formatMinutes(b.respawnMin) + '</b>.' };
+    const parts = timeInput.split(':').map(Number);
+    const killDate = new Date();
+    killDate.setHours(parts[0], parts[1], parts[2] || 0, 0);
+    // Jam kill tidak mungkin di masa depan: kalau jamnya lebih dari sekarang,
+    // maksudnya kemarin (mis. kill 23:50, sekarang 00:10).
+    if (killDate.getTime() > now + 60000) killDate.setDate(killDate.getDate() - 1);
+    let spawnTimestamp = killDate.getTime() + b.respawnMin * 60000;
+    let cycles = 0;
+    while (spawnTimestamp <= now) { spawnTimestamp += b.respawnMin * 60000; cycles++; }
+    const remainMin = Math.ceil((spawnTimestamp - now) / 60000);
+    const lastKill = spawnTimestamp - b.respawnMin * 60000;
+    return { ok:true, mode, name: found.key, nameInput, durationMin: b.respawnMin,
+      spawnTimestamp, killTimestamp: lastKill, remainMin, found,
+      html:'🕐 <b>' + escapeHtml(found.key) + '</b> terakhir dikill pukul <b>' + formatClock(killDate) + '</b>, respawn dari database <b>' + formatMinutes(b.respawnMin) + '</b>' +
+        (b.location ? ', lokasi spawn: <b>' + escapeHtml(b.location) + '</b>' : '') + '.' +
+        (cycles ? '<br>Spawn dari kill itu sudah lewat, jadi dihitung siklus berikutnya (' + cycles + ' siklus dilewati).' : '') +
+        '<br>➡️ Boss berikutnya muncul <b>' + remainMin + ' menit lagi</b>, pukul <b>' + formatClock(new Date(spawnTimestamp)) + '</b> (' + escapeHtml(deviceTzLabel()) + ').<br>Tekan tombol konfirmasi di bawah untuk menjalankan timernya.' };
+  }
+  function updateManualSmartSummary() {
+    const box = document.getElementById('manualSmartSummary');
+    const btn = document.getElementById('manualConfirmBtn');
+    if (!box || !btn) return;
+    const r = computeManualSmart();
+    if (r.html && box.innerHTML !== r.html) box.innerHTML = r.html;
+    btn.disabled = !r.ok;
+    btn.textContent = r.ok
+      ? '✅ Konfirmasi & Jalankan Timer — spawn ' + r.remainMin + ' menit lagi (' + formatClock(new Date(r.spawnTimestamp)) + ')'
+      : '✅ Konfirmasi & Jalankan Timer';
+  }
+  function confirmManualSmartTimer() {
+    initAudio();
+    const r = computeManualSmart(); // hitung ulang persis saat tombol ditekan
+    if (!r.ok) { updateManualSmartSummary(); return; }
+    timers.push({
+      id: Date.now(), name: r.name, mode: 'manual', manualSmartMode: r.mode,
+      killTimeStr: formatClock(new Date(r.killTimestamp)),
+      spawnTimeStr: formatClock(new Date(r.spawnTimestamp)),
+      durationMin: r.durationMin, spawnTimestamp: r.spawnTimestamp,
+      warned: false, spawnedAlerted: false, acknowledged: false,
+      isDefaultName: !r.nameInput, fandom: null
+    });
+    timers.sort((a, b2) => a.spawnTimestamp - b2.spawnTimestamp);
+    saveTimers(); keepScreenAwake(); renderTimers();
+    showBanner('✅ Timer ' + r.name + ' jalan — spawn ' + r.remainMin + ' menit lagi pukul ' + formatClock(new Date(r.spawnTimestamp)) + ' (' + deviceTzLabel() + ').');
+    document.getElementById('bossName').value = '';
+    updateManualSmartSummary();
+    timers.filter(t => t.isDefaultName === false && !t.fandom).forEach(t => fetchFandomBoss(t));
+    document.getElementById('timerList').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  // Ringkasan mode smart ikut bergerak tiap detik (menit lagi berkurang live)
+  setInterval(() => {
+    const panel = document.getElementById('panelManual');
+    if (panel && panel.classList.contains('show') && manualSmartModeValue() !== 'default' && !document.hidden) updateManualSmartSummary();
+  }, 1000);
 
   function addTimer() {
     initAudio();
@@ -2198,7 +2344,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
       spawnedAlerted: false,
       // Default (nama kosong -> "Boss #N") = TIDAK scraping Fandom.
       // Nama boss ditulis manual = scraping otomatis saat spawn tiba.
-      mode: 'manual',
+      mode: 'manual', manualSmartMode: 'default',
       isDefaultName: !nameInput,
       fandom: null
     });
@@ -2391,7 +2537,9 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
       await new Promise(r => setTimeout(r, 100));
     }
     const f = (t.fandom && t.fandom.status === 'done') ? t.fandom : null;
-    const durationMin = (f && f.respawnMin != null) ? f.respawnMin : t.durationMin;
+    let durationMin = (f && f.respawnMin != null) ? f.respawnMin : t.durationMin;
+    if (t.manualSmartMode === 'minutes') durationMin = t.durationMin; // siklus berikut = menit yang dimasukkan user
+    if (t.manualSmartMode === 'killdb') { const fd = findBossData(t.name); if (fd && fd.data.respawnMin != null) durationMin = fd.data.respawnMin; }
     const now = Date.now();
     t.id = now;
     t.killTimeStr = formatClock(new Date(now));
@@ -2579,7 +2727,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
       return `
         <div class="timer-item ${stateClass}">
           <div class="boss-info">
-            <h3>${bossIconHtml(t.name)}${escapeHtml(t.name)}${t.mode ? `<span class="timer-mode-badge">${t.mode === 'otomatis' ? 'Otomatis' : 'Manual'}</span>` : ''}</h3>
+            <h3>${bossIconHtml(t.name)}${escapeHtml(t.name)}${t.mode ? `<span class="timer-mode-badge">${t.mode === 'otomatis' ? 'Otomatis' : (t.manualSmartMode === 'killdb' ? 'Manual • Jam Kill' : t.manualSmartMode === 'minutes' ? 'Manual • Menit Lagi' : 'Manual')}</span>` : ''}</h3>
             <div class="boss-meta">
               Kill: <span>${t.killTimeStr}</span> (+${t.durationMin}m) &bull;
               Spawn: <span>${t.spawnTimeStr}</span>
@@ -2627,7 +2775,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   function buildShareLink(){
     const payload = { v:1, timers: timers.map(t=>({
       n: t.name, s: t.spawnTimestamp, d: t.durationMin,
-      m: t.mode || 'manual', def: !!t.isDefaultName
+      m: t.mode || 'manual', def: !!t.isDefaultName, sm: t.manualSmartMode || null
     })) };
     const base = location.href.split('#')[0];
     return base + '#share=' + shareEncode(payload);
@@ -2685,6 +2833,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
         spawnedAlerted: false,
         acknowledged: false,
         mode: t.m === 'otomatis' ? 'otomatis' : 'manual',
+        manualSmartMode: (t.sm === 'killdb' || t.sm === 'minutes' || t.sm === 'default') ? t.sm : null,
         isDefaultName: !!t.def,
         fandom: null
       });
