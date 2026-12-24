@@ -1287,6 +1287,13 @@ img{max-width:100%}
 @media (prefers-reduced-motion:reduce){
   .jobcard img{animation:none !important}
 }
+
+/* Share Timer: satu link berisi seluruh list timer */
+.share-timer-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 6px}
+.share-timer-btn{background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;border:2px solid #86efac;border-radius:14px;padding:13px 20px;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.share-timer-btn:hover{filter:brightness(1.1)}
+.share-timer-note{color:#dbeafe;font-size:.9rem;font-weight:600}
+.share-link-box{display:none;width:100%;box-sizing:border-box;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid rgba(134,239,172,.6);background:#0b1a2e;color:#bbf7d0;font-size:.82rem}
 </style>
 <script>function showMenu(id){document.querySelectorAll('main section').forEach(function(x){x.classList.toggle('active',x.id===id)});document.body.setAttribute('data-page',id);window.scrollTo({top:0,behavior:'smooth'});}function showJob(name){showMenu('job-'+name);}document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-page','home');var tb=document.getElementById('toTopBtn');if(tb){window.addEventListener('scroll',function(){tb.classList.toggle('show',window.scrollY>320);},{passive:true});}});</script>
 </head>
@@ -1361,6 +1368,7 @@ img{max-width:100%}
 <li><b>Otomatis:</b> beri <b>nama boss dengan benar</b> untuk menetapkan timer dan mendapatkan info waktu respawn + lokasi spawn terbaru dari data resmi/komunitas — <b>tidak perlu edit waktu</b>. Cukup tekan <b>“Sudah Dikill”</b>, next spawn dihitung otomatis dan dikunci mengikuti <b>jam perangkat &amp; zona waktu lokasimu</b>.</li>
 <li><b>Manual:</b> kamu bebas memberi nama dan waktunya sendiri. Nama <b>boleh dikosongkan</b> — timer tetap jalan sesuai waktu yang kamu isi.</li>
 <li>Pilih dulu <b>Manual</b> atau <b>Otomatis</b> di bawah ini — menu isian baru muncul setelah kamu memilih.</li>
+<li><b>Share:</b> tekan <b>“Share Semua Timer”</b> untuk mengirim <b>seluruh list timer aktif</b> dalam satu link (mis. ke teman sebelum tidur). Teman yang membuka link langsung punya semua timer-nya dengan <b>sisa waktu persis sama</b>, tanpa setting apa pun — tinggal diteruskan.</li>
 <li>Semua timer: <b>sirine 10 detik berbunyi 2 menit sebelum spawn</b>, ada tombol <b>Sudah Standby</b>, dan timer yang mau spawn otomatis <b>naik ke paling atas</b>. Tombol <b>Sudah Dikill</b> di kartu timer baru muncul saat timer habis (boss sudah spawn) — tekan untuk lanjut ke spawn berikutnya.</li>
 </ol>
 </div>
@@ -1420,6 +1428,12 @@ img{max-width:100%}
     </div>
   </div>
 
+
+  <div class="share-timer-row">
+    <button type="button" class="share-timer-btn" id="shareTimersBtn" onclick="shareAllTimers()">🔗 Share Semua Timer</button>
+    <span class="share-timer-note">Satu link berisi seluruh list timer aktif — teman yang membuka link langsung punya semua timer-nya dengan sisa waktu yang sama, tanpa setting lagi.</span>
+    <input type="text" class="share-link-box" id="shareLinkBox" readonly onclick="this.select()" aria-label="Link share timer">
+  </div>
 
   <div id="timerList" class="timer-list"></div>
 </div>
@@ -2393,7 +2407,96 @@ const BOSS_DATA = {"777TAILFOX": {"respawnText": "30 minutes|location = Forest o
     }[m]));
   }
 
+
+  // ===== Share Timer: satu link berisi SELURUH list timer aktif =====
+  // Berbasis jam spawn absolut (spawnTimestamp), jadi sisa waktu di HP
+  // teman persis sama seperti di HP pengirim, kapan pun link dibuka.
+  function shareEncode(payload){
+    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    let bin=''; bytes.forEach(b=>bin+=String.fromCharCode(b));
+    return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  function shareDecode(code){
+    const b64 = code.replace(/-/g,'+').replace(/_/g,'/');
+    const bin = atob(b64 + '='.repeat((4 - b64.length % 4) % 4));
+    const bytes = Uint8Array.from(bin, c=>c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  function buildShareLink(){
+    const payload = { v:1, timers: timers.map(t=>({
+      n: t.name, s: t.spawnTimestamp, d: t.durationMin,
+      m: t.mode || 'manual', def: !!t.isDefaultName
+    })) };
+    const base = location.href.split('#')[0];
+    return base + '#share=' + shareEncode(payload);
+  }
+  async function shareAllTimers(){
+    if (!timers.length) { alert('Belum ada timer aktif untuk dibagikan. Buat timer dulu, lalu tekan Share Semua Timer.'); return; }
+    const url = buildShareLink();
+    const box = document.getElementById('shareLinkBox');
+    if (box) { box.value = url; box.style.display = 'block'; }
+    const text = `⏰ Timer boss Namina Twom (${timers.length} boss): ${timers.map(t=>t.name).join(', ')}. Buka link ini, semua timer langsung masuk dengan sisa waktu yang sama — tanpa setting lagi:`;
+    if (navigator.share) {
+      try { await navigator.share({ title:'Share Timer — Namina Twom', text, url }); return; }
+      catch(e) { if (e && e.name === 'AbortError') return; }
+    }
+    try {
+      await navigator.clipboard.writeText(text + ' ' + url);
+      showBanner(`🔗 Link ${timers.length} timer tersalin — tinggal tempel/kirim ke teman (mis. WhatsApp).`);
+    } catch(e) {
+      if (box) { box.focus(); box.select(); }
+      showBanner('🔗 Link share tampil di kotak bawah tombol Share — salin lalu kirim ke teman.');
+    }
+  }
+  function importSharedTimers(){
+    const m = location.hash.match(/#share=([A-Za-z0-9\-_]+)/);
+    if (!m) return;
+    let payload;
+    try { payload = shareDecode(m[1]); } catch(e) { return; }
+    const incoming = (payload && Array.isArray(payload.timers)) ? payload.timers : [];
+    const valid = incoming.filter(t=>t && typeof t.n==='string' && isFinite(t.s) && isFinite(t.d) && t.d>0);
+    // Bersihkan hash supaya refresh tidak mengimpor ulang.
+    try { history.replaceState(null,'',location.pathname+location.search); } catch(e) {}
+    if (!valid.length) return;
+    const key = t => String(t.name).toLowerCase() + '|' + t.spawnTimestamp;
+    const have = new Set(timers.map(key));
+    const fresh = valid.filter(t=>!have.has(String(t.n).toLowerCase()+'|'+t.s));
+    if (typeof showMenu === 'function') showMenu('boss');
+    if (!fresh.length) {
+      showBanner('⏰ Semua timer dari link share sudah ada di list kamu — tidak ada yang ditambahkan.');
+      renderTimers(); return;
+    }
+    if (timers.length && !confirm(`Ada ${fresh.length} timer boss dibagikan ke kamu (${fresh.map(t=>t.n).join(', ')}).\n\nGabungkan ke list timer kamu yang sudah ada? Timer lamamu tidak dihapus.`)) {
+      renderTimers(); return;
+    }
+    const now = Date.now();
+    fresh.forEach((t,idx)=>{
+      const spawn = Number(t.s), dur = Number(t.d);
+      timers.push({
+        id: now + idx,
+        name: t.n,
+        killTimeStr: formatClock(new Date(spawn - dur*60000)),
+        spawnTimeStr: formatClock(new Date(spawn)),
+        durationMin: dur,
+        spawnTimestamp: spawn,
+        warned: false,
+        spawnedAlerted: false,
+        acknowledged: false,
+        mode: t.m === 'otomatis' ? 'otomatis' : 'manual',
+        isDefaultName: !!t.def,
+        fandom: null
+      });
+    });
+    timers.sort((a,b)=>a.spawnTimestamp-b.spawnTimestamp);
+    saveTimers();
+    keepScreenAwake();
+    renderTimers();
+    timers.filter(t=>t.isDefaultName===false && !t.fandom).forEach(t=>fetchFandomBoss(t));
+    showBanner(`✅ ${fresh.length} timer boss masuk dari link share (${fresh.map(t=>t.n).join(', ')}) — sisa waktunya sama persis, sirine & tombol Sudah Dikill berjalan normal.`);
+  }
+
   setNow();
+  importSharedTimers();
   renderTimers();
   setInterval(renderTimers, 500);
 
