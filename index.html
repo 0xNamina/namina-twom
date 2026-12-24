@@ -1295,6 +1295,12 @@ img{max-width:100%}
   .jobcard img{animation:none !important}
 }
 
+/* Aktifkan Notifikasi: bunyi/terlihat saat di aplikasi lain */
+.notif-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 6px}
+.notif-btn{background:linear-gradient(180deg,#f59e0b,#b45309);color:#fff;border:2px solid #fcd34d;border-radius:14px;padding:13px 20px;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.notif-btn:hover{filter:brightness(1.1)}
+.notif-btn.on{background:linear-gradient(180deg,#22c55e,#15803d);border-color:#86efac}
+.notif-note{color:#dbeafe;font-size:.9rem;font-weight:600}
 /* Share Timer: satu link berisi seluruh list timer */
 .share-timer-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 6px}
 .share-timer-btn{background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;border:2px solid #86efac;border-radius:14px;padding:13px 20px;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.4)}
@@ -1401,6 +1407,7 @@ footer{text-align:center}
 <li><b>Manual:</b> kamu bebas memberi nama dan waktunya sendiri. Nama <b>boleh dikosongkan</b> — timer tetap jalan sesuai waktu yang kamu isi.</li>
 <li>Pilih dulu <b>Manual</b> atau <b>Otomatis</b> di bawah ini — menu isian baru muncul setelah kamu memilih.</li>
 <li><b>Share:</b> tekan <b>“Share Semua Timer”</b> untuk mengirim <b>seluruh list timer aktif</b> dalam satu link (mis. ke teman sebelum tidur). Teman yang membuka link langsung punya semua timer-nya dengan <b>sisa waktu persis sama</b>, tanpa setting apa pun — tinggal diteruskan.</li>
+<li><b>Notifikasi:</b> tekan <b>“Aktifkan Notifikasi”</b> dan izinkan, supaya <b>2 menit sebelum spawn</b> notifikasi boss muncul dan berbunyi di HP walau kamu sedang di aplikasi lain (mis. scroll TikTok). Suaranya mengikuti suara notifikasi HP; sirine kencang tetap bunyi di halaman ini. Halaman timer jangan ditutup.</li>
 <li>Semua timer: <b>sirine 10 detik berbunyi 2 menit sebelum spawn</b>, ada tombol <b>Sudah Standby</b>, dan timer yang mau spawn otomatis <b>naik ke paling atas</b>. Tombol <b>Sudah Dikill</b> di kartu timer baru muncul saat timer habis (boss sudah spawn) — tekan untuk lanjut ke spawn berikutnya.</li>
 </ol>
 </div>
@@ -1461,6 +1468,10 @@ footer{text-align:center}
   </div>
 
 
+  <div class="notif-row">
+    <button type="button" class="notif-btn" id="notifBtn" onclick="enableNotifications()">🔔 Aktifkan Notifikasi</button>
+    <span class="notif-note" id="notifNote">Agar peringatan 2 menit sebelum spawn tetap bunyi/terlihat saat kamu di aplikasi lain (mis. TikTok). Halaman ini jangan ditutup.</span>
+  </div>
   <div class="share-timer-row">
     <button type="button" class="share-timer-btn" id="shareTimersBtn" onclick="shareAllTimers()">🔗 Share Semua Timer</button>
     <span class="share-timer-note">Satu link berisi seluruh list timer aktif — teman yang membuka link langsung punya semua timer-nya dengan sisa waktu yang sama, tanpa setting lagi.</span>
@@ -2394,6 +2405,69 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     }
     return `<details class="boss-drop"${openAttr}${toggleAttr}><summary>Drop apa saja di boss ini?</summary>${body}</details>`;
   }
+  // ===== Notifikasi HP (tanpa panel floating) =====
+  function updateNotifBtn() {
+    const btn = document.getElementById('notifBtn');
+    const note = document.getElementById('notifNote');
+    if (!btn) return;
+    if (!('Notification' in window)) {
+      btn.textContent = '🔔 Notifikasi tidak didukung browser ini';
+      btn.disabled = true;
+      if (note) note.textContent = 'Browser ini tidak mendukung notifikasi. Sirine di halaman ini tetap bunyi.';
+    } else if (Notification.permission === 'granted') {
+      btn.textContent = '🔔 Notifikasi Aktif';
+      btn.classList.add('on');
+      if (note) note.textContent = 'Aktif: 2 menit sebelum spawn notifikasi boss muncul + bunyi di HP, walau kamu di aplikasi lain. Halaman ini jangan ditutup.';
+    } else if (Notification.permission === 'denied') {
+      btn.textContent = '🔔 Notifikasi Diblokir — izinkan di pengaturan browser';
+      btn.classList.remove('on');
+    } else {
+      btn.textContent = '🔔 Aktifkan Notifikasi';
+      btn.classList.remove('on');
+    }
+  }
+  async function enableNotifications() {
+    initAudio(); // unlock audio sirine sekalian
+    if (!('Notification' in window)) { updateNotifBtn(); return; }
+    try {
+      const perm = await Notification.requestPermission();
+      updateNotifBtn();
+      if (perm === 'granted') {
+        showBanner('🔔 Notifikasi aktif! 2 menit sebelum boss spawn, notifikasi akan muncul + bunyi di HP walau kamu di aplikasi lain. Halaman ini jangan ditutup ya.');
+        notifySystem('🔔 Notifikasi Namina Twom aktif', 'Peringatan boss akan muncul 2 menit sebelum spawn. Halaman timer jangan ditutup.', 'namina-notif-test', false);
+      } else {
+        showBanner('🔔 Notifikasi belum diizinkan. Izinkan notifikasi untuk situs ini di pengaturan browser agar peringatan boss tetap bunyi saat di aplikasi lain.');
+      }
+    } catch (e) { updateNotifBtn(); }
+  }
+  function notifySystem(title, body, tag, requireInteraction) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const opts = {
+      body, tag, renotify: true, requireInteraction: !!requireInteraction,
+      vibrate: [350, 150, 350, 150, 350],
+      data: { url: location.href.split('#')[0] + '#boss' },
+      actions: [{ action: 'open', title: 'Buka Timer' }, { action: 'close', title: 'Tutup' }]
+    };
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.ready.then(reg => reg.showNotification(title, opts)).catch(() => {
+        try { new Notification(title, opts); } catch (e) {}
+      });
+    } else {
+      try { new Notification(title, opts); } catch (e) {}
+    }
+  }
+  function notifyBossWarning(t, remaining) {
+    notifySystem(
+      `🚨 ${t.name} spawn ${formatCountdown(Math.max(0, remaining))} lagi!`,
+      `Siap-siap! ${t.name} akan spawn pukul ${t.spawnTimeStr}. Ketuk untuk buka Boss Timer.`,
+      'namina-boss-' + t.id + '-' + t.spawnTimestamp, false);
+  }
+  function notifyBossSpawned(t) {
+    notifySystem(
+      `☠️ ${t.name} SUDAH SPAWN!`,
+      `${t.name} spawn pukul ${t.spawnTimeStr}. Ketuk untuk buka Boss Timer dan tekan Sudah Dikill setelah dibunuh.`,
+      'namina-boss-' + t.id + '-' + t.spawnTimestamp, true);
+  }
   function renderTimers() {
     const container = document.getElementById('timerList');
     if (timers.length === 0) {
@@ -2419,6 +2493,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
           t.spawnedAlerted = true;
           changed = true;
           playAlertSound(true);
+          notifyBossSpawned(t);
           showBanner(`${t.name} SUDAH SPAWN (${t.spawnTimeStr})!`);
         }
         // Spawn tiba + nama boss ditulis manual -> scraping Fandom sekali.
@@ -2432,6 +2507,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
           t.warned = true;
           changed = true;
           playFireSiren(10); // 🚨 sirine pemadam kebakaran 10 detik, kencang banget
+          notifyBossWarning(t, remaining); // notifikasi HP: bunyi/terlihat walau di aplikasi lain
           showBanner(`🚨 SIAP-SIAP! ${t.name} akan spawn dalam 2 menit (${t.spawnTimeStr})!`);
         }
       }
@@ -2558,6 +2634,8 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   }
 
 
+  updateNotifBtn();
+  if (location.hash === '#boss' && typeof showMenu === 'function') showMenu('boss');
   setNow();
   importSharedTimers();
   renderTimers();

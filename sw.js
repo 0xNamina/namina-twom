@@ -1,5 +1,5 @@
 // Namina Twom — Service Worker offline (network-first, cache cadangan)
-const CACHE = 'namina-twom-v62';
+const CACHE = 'namina-twom-v63';
 const ASSETS = ['./', './index.html'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()).catch(() => {}));
@@ -20,3 +20,20 @@ self.addEventListener('fetch', event => {
   );
 });
 
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  if (event.action === 'close') return;
+  const url = (event.notification.data && event.notification.data.url) || './#boss';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      for (const client of list) {
+        if ('focus' in client) {
+          if ('navigate' in client) client.navigate(url).catch(() => {});
+          return client.focus();
+        }
+      }
+      return clients.openWindow(url);
+    }).catch(() => {})
+  );
+});
