@@ -514,6 +514,7 @@ h2.sec.banner{display:flex;align-items:center;justify-content:center;gap:10px;te
 }
 .boss-wrap header{position:static;background:none;border:none;box-shadow:none;backdrop-filter:none}
 </style>
+<script>function showMenu(id){document.querySelectorAll('main section').forEach(function(x){x.classList.toggle('active',x.id===id)});window.scrollTo({top:0});}function showJob(name){showMenu('job-'+name);}</script>
 </head>
 <body>
 <main>
