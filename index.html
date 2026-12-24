@@ -596,15 +596,16 @@ Kalau notice resmi nanti membagikan coupon code, langsung ku-update di sini leng
   }
   function correctTypos(nq){
     if (!VOCAB) buildVocab();
+    const ID_WORDS = new Set('cara bikin gimana dimana berapa kenapa siapa kapan buat dapat untuk yang dengan tidak ada aja dong nih sih kok mau bisa harus kalau jadi lagi juga sudah belum tentang dari mana sini situ sana ini itu dia aku kamu kita mereka tolong kasih tau tahu info soal tentang mengenai pakai gunakan terbaik bagus cepat mudah susah mahal murah jual beli harga'.split(' '));
     return nq.split(' ').map(w => {
-      if (w.length < 4 || VOCAB.includes(w)) return w;
+      if (w.length < 4 || VOCAB.includes(w) || ID_WORDS.has(w)) return w;
       let best = w, bestD = 3;
       for (const v of VOCAB) {
         if (Math.abs(v.length - w.length) > 2) continue;
         const d = editDist(w, v);
         if (d < bestD) { bestD = d; best = v; if (d === 1) break; }
       }
-      return bestD <= 2 ? best : w;
+      return (bestD === 1 || (bestD === 2 && best[0] === w[0])) ? best : w;
     }).join(' ');
   }
   function answerKooii(q){
