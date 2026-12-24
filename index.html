@@ -1416,7 +1416,7 @@ footer{text-align:center}
 <h3>ℹ️ Cara Pakai Boss Timer</h3>
 <ol>
 <li><b>Otomatis — khusus boss yang kamu kill sendiri:</b> beri <b>nama boss dengan benar</b>, lalu <b>hanya tekan “Sudah Dikill” setelah boss-nya benar-benar dikill di depan matamu</b> (olehmu/partymu). Jangan ditekan dari info orang lain. Next spawn dihitung otomatis dari data respawn + lokasi spawn dan dikunci mengikuti <b>jam perangkat &amp; zona waktu lokasimu</b> — <b>tidak perlu edit waktu</b>.</li>
-<li><b>Manual — untuk info dari orang lain, ada 3 mode:</b> <b>🕐 Jam Terakhir Kill</b> (nama boss + jam kill, respawn dicocokkan otomatis dari database), <b>⏳ Berapa Menit Lagi Spawn</b> (langsung hitung mundur dari menit yang kamu masukkan), atau <b>Default</b> (jam kill/jam spawn + durasi respawn isi sendiri). Di mode Jam Terakhir Kill &amp; Menit Lagi, cek ringkasan hasil hitungannya lalu tekan tombol <b>Konfirmasi &amp; Jalankan Timer</b>.</li>
+<li><b>Manual — untuk info dari orang lain, ada 3 mode:</b> <b>🕐 Jam Terakhir Kill</b> (nama boss + jam kill, respawn dicocokkan otomatis dari database), <b>⏳ Berapa Menit Lagi Spawn</b> (langsung hitung mundur dari menit yang kamu masukkan), atau <b>Default</b> (cara lama: nama boss bebas + jam terakhir dikill + durasi respawn isi sendiri). Di mode Jam Terakhir Kill &amp; Menit Lagi, cek ringkasan hasil hitungannya lalu tekan tombol <b>Konfirmasi &amp; Jalankan Timer</b>.</li>
 <li>Pilih dulu <b>Manual</b> atau <b>Otomatis</b> di bawah ini — menu isian baru muncul setelah kamu memilih.</li>
 <li><b>Share:</b> tekan <b>“Share Semua Timer”</b> untuk mengirim <b>seluruh list timer aktif</b> dalam satu link (mis. ke teman sebelum tidur). Teman yang membuka link langsung punya semua timer-nya dengan <b>sisa waktu persis sama</b>, tanpa setting apa pun — tinggal diteruskan.</li>
 <li><b>Notifikasi:</b> tekan <b>“Aktifkan Notifikasi”</b> dan izinkan, supaya <b>2 menit sebelum spawn</b> notifikasi boss muncul dan berbunyi di HP walau kamu sedang di aplikasi lain (mis. scroll TikTok). Suaranya mengikuti suara notifikasi HP; sirine kencang tetap bunyi di halaman ini. Halaman timer jangan ditutup.</li>
@@ -1446,7 +1446,7 @@ footer{text-align:center}
     <div class="manual-smart-modes" role="radiogroup" aria-label="Mode Timer Manual">
       <label class="manual-smart-mode"><input type="radio" name="manualSmartMode" value="killdb" checked onchange="updateManualSmartMode()"><b>🕐 Jam Terakhir Kill</b><span>Masukkan nama boss + jam terakhir dikill. Respawn dicocokkan otomatis dari database, lalu dihitung berapa menit lagi spawn.</span></label>
       <label class="manual-smart-mode"><input type="radio" name="manualSmartMode" value="minutes" onchange="updateManualSmartMode()"><b>⏳ Berapa Menit Lagi Spawn</b><span>Masukkan nama boss + berapa menit lagi boss muncul. Timer langsung hitung mundur sesuai menit itu.</span></label>
-      <label class="manual-smart-mode"><input type="radio" name="manualSmartMode" value="default" onchange="updateManualSmartMode()"><b>⚙️ Default</b><span>Cara lama: jam terakhir dikill / jam akan spawn + durasi respawn kamu isi sendiri.</span></label>
+      <label class="manual-smart-mode"><input type="radio" name="manualSmartMode" value="default" onchange="updateManualSmartMode()"><b>⚙️ Default</b><span>Cara lama: nama boss bebas, jam terakhir dikill, dan durasi respawn kamu isi sendiri.</span></label>
     </div>
     <div class="form-grid">
       <div class="form-group full">
@@ -1481,23 +1481,12 @@ footer{text-align:center}
     </div>
     <div id="manualDefaultFields" style="display:none">
     <div class="form-grid">
-      <div class="form-group full">
-        <label>Cara isi waktu</label>
-        <div class="btn-row" style="margin:0">
-          <label style="display:flex;gap:6px;align-items:center;color:#fff"><input type="radio" name="manualInputMode" value="kill" checked onchange="updateManualInputMode()"> Jam terakhir dikill + respawn</label>
-          <label style="display:flex;gap:6px;align-items:center;color:#fff"><input type="radio" name="manualInputMode" value="spawn" onchange="updateManualInputMode()"> Jam akan spawn langsung</label>
-        </div>
-      </div>
       <div class="form-group" id="killTimeGroup">
         <label for="killTime">Jam Terakhir Dikill (HH:MM:SS)</label>
         <input type="time" id="killTime" step="1">
       </div>
-      <div class="form-group" id="spawnTimeGroup" style="display:none">
-        <label for="spawnTime">Jam Akan Spawn (HH:MM:SS)</label>
-        <input type="time" id="spawnTime" step="1">
-      </div>
       <div class="form-group">
-        <label for="respawnMinutes">Durasi Respawn (Menit) — untuk hitung spawn &amp; berikutnya</label>
+        <label for="respawnMinutes">Durasi Respawn (Menit)</label>
         <input type="number" id="respawnMinutes" min="1" value="48" placeholder="48">
       </div>
     </div>
@@ -2193,12 +2182,6 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     localStorage.setItem('boss_timers_offline', JSON.stringify(timers));
   }
 
-  function updateManualInputMode() {
-    const mode = document.querySelector('input[name="manualInputMode"]:checked')?.value || 'kill';
-    document.getElementById('killTimeGroup').style.display = mode === 'kill' ? '' : 'none';
-    document.getElementById('spawnTimeGroup').style.display = mode === 'spawn' ? '' : 'none';
-  }
-
   // ===== Manual smart: Jam Terakhir Kill (database) / Menit Lagi / Default =====
   function manualSmartModeValue() {
     return document.querySelector('input[name="manualSmartMode"]:checked')?.value || 'killdb';
@@ -2298,42 +2281,29 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
 
   function addTimer() {
     initAudio();
-    const manualMode = document.querySelector('input[name="manualInputMode"]:checked')?.value || 'kill';
-    // Jam kill yang tidak diedit user = "sekarang": segarkan ke jam klik
-    // ini juga, jangan pakai jam saat form dibuka (bisa basi -> spawn
-    // terasa lebih cepat). Jam yang diedit sendiri tetap dihormati.
-    if (manualMode === 'kill' && !killTimeEdited) setNow();
+    // Default = timer Manual paling awal: jam terakhir dikill + durasi
+    // respawn isi sendiri. Jam kill yang tidak diedit user = "sekarang":
+    // segarkan ke jam klik ini juga, jangan pakai jam saat form dibuka
+    // (bisa basi -> spawn terasa lebih cepat). Jam yang diedit sendiri
+    // tetap dihormati.
+    if (!killTimeEdited) setNow();
     const nameInput = document.getElementById('bossName').value.trim();
-    const timeInput = document.getElementById(manualMode === 'spawn' ? 'spawnTime' : 'killTime').value;
+    const timeInput = document.getElementById('killTime').value;
     const minsInput = parseFloat(document.getElementById('respawnMinutes').value);
 
     if (!timeInput || isNaN(minsInput) || minsInput <= 0) {
-      alert(manualMode === 'spawn'
-        ? "Masukkan jam akan spawn dan durasi respawn (menit) yang valid."
-        : "Masukkan jam terakhir dikill dan durasi respawn (menit) yang valid.");
+      alert("Masukkan jam terakhir dikill dan durasi respawn (menit) yang valid.");
       return;
     }
 
     const parts = timeInput.split(':').map(Number);
     const now = new Date();
-    let killDate, spawnTimestamp;
-    if (manualMode === 'spawn') {
-      const spawnDate = new Date();
-      spawnDate.setHours(parts[0], parts[1], parts[2] || 0, 0);
-      // Jam spawn jauh di masa lalu = maksudnya besok (lewat tengah malam)
-      if (now.getTime() - spawnDate.getTime() > 12 * 3600 * 1000) {
-        spawnDate.setDate(spawnDate.getDate() + 1);
-      }
-      spawnTimestamp = spawnDate.getTime();
-      killDate = new Date(spawnTimestamp - minsInput * 60 * 1000);
-    } else {
-      killDate = new Date();
-      killDate.setHours(parts[0], parts[1], parts[2] || 0, 0);
-      if (killDate.getTime() - now.getTime() > 12 * 3600 * 1000) {
-        killDate.setDate(killDate.getDate() - 1);
-      }
-      spawnTimestamp = killDate.getTime() + minsInput * 60 * 1000;
+    const killDate = new Date();
+    killDate.setHours(parts[0], parts[1], parts[2] || 0, 0);
+    if (killDate.getTime() - now.getTime() > 12 * 3600 * 1000) {
+      killDate.setDate(killDate.getDate() - 1);
     }
+    const spawnTimestamp = killDate.getTime() + minsInput * 60 * 1000;
     const name = nameInput || `Boss #${timers.length + 1}`;
 
     timers.push({
