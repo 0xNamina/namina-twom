@@ -565,7 +565,7 @@ Kalau notice resmi nanti membagikan coupon code, langsung ku-update di sini leng
         const words = name.split(' ').filter(w => w.length > 2);
         const qwords = nq.trim().split(' ');
         const hit = words.filter(w => nq.includes(' ' + w + ' ') ||
-          qwords.some(qw => qw.length >= 3 && (w.startsWith(qw) || qw.startsWith(w)))).length;
+          qwords.some(qw => qw.length >= 3 && (w.startsWith(qw) || qw.startsWith(w) || editDist(qw, w) <= 2 || (qw.length >= 4 && w.slice(0,4) === qw.slice(0,4))))).length;
         if (hit) score = hit * 10 + (hit === words.length ? 50 : 0);
       }
       if (score > bestScore) { bestScore = score; best = item; }
