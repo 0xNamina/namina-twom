@@ -1290,7 +1290,7 @@ footer .footer-note {
 <li><b>Otomatis:</b> beri <b>nama boss dengan benar</b> untuk menetapkan timer dan mendapatkan info waktu respawn + lokasi spawn terbaru dari data resmi/komunitas — <b>tidak perlu edit waktu</b>. Cukup tekan <b>“Sudah Dikill”</b>, next spawn dihitung otomatis dan dikunci mengikuti <b>jam perangkat &amp; zona waktu lokasimu</b>.</li>
 <li><b>Manual:</b> kamu bebas memberi nama dan waktunya sendiri. Nama <b>boleh dikosongkan</b> — timer tetap jalan sesuai waktu yang kamu isi.</li>
 <li>Pilih dulu <b>Manual</b> atau <b>Otomatis</b> di bawah ini — menu isian baru muncul setelah kamu memilih.</li>
-<li>Semua timer: <b>sirine 10 detik berbunyi 2 menit sebelum spawn</b>, ada tombol <b>Sudah Standby</b>, dan timer yang mau spawn otomatis <b>naik ke paling atas</b>.</li>
+<li>Semua timer: <b>sirine 10 detik berbunyi 2 menit sebelum spawn</b>, ada tombol <b>Sudah Standby</b>, dan timer yang mau spawn otomatis <b>naik ke paling atas</b>. Tombol <b>Sudah Dikill</b> di kartu timer baru muncul saat timer habis (boss sudah spawn) — tekan untuk lanjut ke spawn berikutnya.</li>
 </ol>
 </div>
 <div class="boss-mode-row">
@@ -2265,7 +2265,7 @@ renderCraft();renderQuest();renderMaps();
           </div>
           <div class="countdown-box">
             <div class="countdown">${formatCountdown(remaining)}</div>
-            <button class="btn-killed" onclick="killedNow(${t.id})">☠️ Sudah Dikill</button>
+            ${remaining <= 0 ? `<button class="btn-killed" onclick="killedNow(${t.id})">☠️ Sudah Dikill — Lanjut Spawn Berikutnya</button>` : ''}
             ${remaining > 0 && remaining <= 120000 && !t.acknowledged ? `<button type="button" class="btn-standby-twom" onclick="acknowledgeSiren(${t.id})"><span class="standby-crest">✦</span>Sudah Standby</button>` : ''}
             <button class="btn-delete" onclick="deleteTimer(${t.id})">Hapus</button>
           </div>
