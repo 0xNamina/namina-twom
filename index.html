@@ -30,7 +30,7 @@ section{display:none} section.active{display:block}
 .menu-card{background:linear-gradient(160deg,#1c2747,var(--card));border:1px solid var(--border);border-radius:16px;padding:22px;cursor:pointer;transition:.15s}
 .menu-card:hover{transform:translateY(-3px);border-color:var(--gold)}
 .menu-card .ico{font-size:2rem}.menu-card h3{margin:10px 0 6px}.menu-card p{color:var(--muted);margin:0;line-height:1.55;font-size:.92rem}
-h2.sec{margin:6px 0 4px;font-size:1.5rem}.sub{color:var(--muted);margin:0 0 16px;line-height:1.55}
+h2.sec{margin:6px 0 4px;font-size:1.5rem}.sub{color:#0b2a5b;margin:0 0 16px;line-height:1.55}
 .search{width:100%;background:#0d1428;border:1px solid var(--border);color:var(--text);padding:13px 15px;border-radius:12px;font-size:1rem;outline:none;margin-bottom:12px}
 .search:focus{border-color:var(--gold)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
@@ -904,6 +904,7 @@ document.querySelectorAll('#jobChips button').forEach(b=>b.onclick=()=>{
   curJob=b.dataset.job;
   document.querySelectorAll('#jobChips button').forEach(x=>x.classList.toggle('active',x===b));
   renderStat();
+});
 function showJob(name){showMenu('job-'+name);}
 function renderJobWeapons(job){
   const weapons=DATA.gear.filter(g=>g.cls.includes(job)&&g.dmg&&parseRange(g.dmg));
@@ -917,8 +918,6 @@ function renderJobWeapons(job){
    `<p class="sub">${weapons.length} senjata ${job}. Angka = damage akhir (damage dasar ditambah bonus enchant resmi Hive). Geser tabel ke samping bila perlu.</p>`+table(lvHead,rows);
 }
 ['Warrior','Ranger','Magician','Breaker'].forEach(renderJobWeapons);
-
-});
 function parseRange(s){
   const m=String(s).match(/(\d+(?:\.\d+)?)\s*(?:-|to)\s*(\d+(?:\.\d+)?)/);
   if(m)return[parseFloat(m[1]),parseFloat(m[2])];
