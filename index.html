@@ -667,11 +667,11 @@ Kalau notice resmi nanti membagikan coupon code, langsung ku-update di sini leng
     mat:'bahan', material:'bahan', req:'bahan', bahan:'bahan', resep:'bahan',
     lvl:'level', level:'level', exp:'exp', xp:'exp',
     duit:'gold', uang:'gold', kaya:'profit', cuan:'profit', jualan:'profit', dagang:'profit',
-    harga:'profit', pasar:'profit', market:'profit', jual:'profit', beli:'profit',
+    harga:'harga', pasar:'profit', market:'profit', jual:'profit', beli:'profit',
     mabar:'party', party:'party', tim:'party', guild:'guild', klan:'guild',
     pk:'pvp', war:'pvp', duel:'pvp', arena:'pvp',
     tempa:'enchant', upgrade:'enchant', scroll:'enchant', plus:'enchant',
-    senjata:'gear', baju:'armor', helm:'topi', sepatu:'sepatu', cincin:'aksesori', kalung:'aksesori',
+    senjata:'gear', pedang:'sword', panah:'bow', tongkat:'staff', kapak:'axe', belati:'dagger', perisai:'shield', baju:'armor', helm:'topi', sepatu:'sepatu', cincin:'aksesori', kalung:'aksesori',
     misi:'quest', tugas:'quest', quest:'quest',
     teleport:'portal', warp:'portal', jalan:'rute', rute:'rute', desa:'village', kota:'village',
     miniboss:'boss', mob:'monster', bunuh:'kill', kill:'kill', timer:'timer', sirine:'timer',
@@ -696,8 +696,48 @@ Kalau notice resmi nanti membagikan coupon code, langsung ku-update di sini leng
   }
   function answerKooii(q){
     const nq = correctTypos(expandVocab(expandSynonyms(norm(q))));
+    const rawq = norm(q);
+    if (/^(halo|hai|hello|hei|pagi|siang|sore|malam)( koina| kooii)?$/.test(rawq))
+      return 'Halo juga! 🎧 Mau tanya apa soal TWOM? Event, redeem code, boss, crafting, quest — gas aja.';
+    // Intent spesifik didahulukan sebelum profit/event yang kata kuncinya lebar
+    if (/(leveling|grinding|naik level|exp)/.test(nq) && !/(profit|gold|cuan|jual)/.test(nq))
+      return `📈 Leveling TWOM:\n• Kerjakan quest utama dulu — EXP quest paling stabil di awal, urutannya ada di menu Quest.\n• Farming monster 2–5 level di atas levelmu: EXP lebih besar, tapi jangan sampai sering mati.\n• Party dengan job lain mempercepat kill dan aman buat map ramai.\n• Manfaatkan Hot Time/event EXP kalau sedang jalan, dan check-in event buat bonus.\n• Sebut levelmu (mis. "leveling 20-30") atau nama map-nya, nanti kusebutkan monster + levelnya di sana.`;
+    if (/\bnpc\b/.test(rawq) && typeof NPC_INDEX !== 'undefined') {
+      const npcExact = Object.keys(NPC_INDEX).find(k => (' '+rawq+' ').includes(' '+norm(k)+' '));
+      if (npcExact) return `🧑 NPC ${npcExact}\n📍 Lokasi: ${NPC_INDEX[npcExact].replace(/<br>/g,'').replace(/\[\[File:[^\]]*/g,'').trim()}`;
+    }
+    if (/(platinum|topup|top up)/.test(nq) && !/(rapier|sword|armor|bahan)/.test(nq))
+      return `💎 Platinum adalah mata uang premium TWOM — dipakai buat item premium di shop dalam game. Beli hanya lewat jalur resmi (in-game / web shop imo-shop.com2us.com), hindari penjual tidak resmi karena akun bisa kena sanksi. Banyak kebutuhan bisa dipenuhi dari event & check-in gratis dulu.`;
+    if (/\bboss\b/.test(nq) && /(spawn|respawn|kapan)/.test(nq) && nq.split(' ').length <= 5)
+      return `👹 Spawn tiap boss beda-beda tergantung jam kill terakhir + durasi respawn-nya. Sebut nama boss-nya (mis. "boss DEVILANG respawn berapa"), atau catat jam kill di menu Boss Timer — sirine bunyi 2 menit sebelum spawn berikutnya.`;
+    if (/(boss|monster).*(drop|loot).*(bagus|baik|enak)|drop.*boss/.test(nq))
+      return `👹 Drop boss tergantung level & job kamu — tidak ada satu boss terbaik buat semua. Sebut level/job-mu atau nama boss-nya (mis. "boss DEVILANG drop apa"), nanti kubantu arahkan. Buat berburu: catat jam kill di menu Boss Timer, sirine bunyi 2 menit sebelum spawn, dan bahan crafting dari drop boss bisa dicek di menu Crafting.`;
+    if (/(party|mabar|teman|temen)/.test(nq) && /(cari|dimana|di mana|gabung|join|enak)/.test(nq) && !/(job|warrior|ranger|breaker|magician|boss)/.test(nq))
+      return `🤝 Cari party/mabar paling enak di village faksimu (Woody-Weedy untuk Lanos, Woody-Wordy untuk Siras) dan di map leveling yang ramai — sebut level + job + tujuanmu (leveling/boss/quest) biar cepat dapat tim. Guild aktif juga membantu party rutin dan info spawn boss.`;
+    if (/\bdungeon\b/.test(nq) && !/(lighthouse|quest)/.test(nq))
+      return `🏰 Dungeon yang datanya lengkap di sini antara lain Lighthouse Dungeon (monster, NPC Pastal di 2F, boss DEVILANG di 5F). Rute masuknya ada di menu Tempat & Portal, monster tiap map ada di menu yang sama, dan boss-nya bisa dihitung di Boss Timer. Sebut levelmu kalau mau saran dungeon yang pas.`;
+    if (/(mati|respawn)/.test(nq) && !/(boss|devilang|bulldozer)/.test(nq))
+      return `💀 Respawn = muncul lagi setelah mati/dibunuh. Buat karaktermu, kamu hidup lagi di titik respawn map/village terdekat — makanya farming jangan terlalu jauh dari levelmu. Buat boss, respawn-nya beda-beda tiap boss; sebut nama boss-nya atau hitung otomatis di menu Boss Timer (sirine 2 menit sebelum spawn).`;
+    if (/(portal|teleport|warp|balik|kembali|pulang)/.test(nq+' '+rawq) && /(village|kota|desa|castle)/.test(nq+' '+rawq))
+      return `🌀 Balik ke village/kota: pakai NPC teleport/portal di map tempatmu berada, pilih tujuan village faksimu (Lanos: Woody-Weedy Village, Siras: Woody-Wordy Village). Rute langkah demi langkah tiap tujuan — NPC-nya siapa, koordinat, menu pilihan, dan harganya — ada di menu Tempat & Portal.`;
+    if (/(quest|misi)/.test(nq) && /(pertama|awal|mulai|baru)/.test(nq))
+      return `📜 Mulai dari quest utama di village faksimu — ikuti NPC pemberi quest di Woody-Weedy Village (Lanos) atau Woody-Wordy Village (Siras). Urutan lengkapnya step-by-step Bahasa Indonesia ada di menu Quest di web ini; sebut nama quest-nya kalau mau kubacakan langkahnya.`;
+    if (/\b(hp|mp|mana|darah)\b/.test(nq+' '+rawq) && /(regen|habis|pulih|isi|nambah|kurang)/.test(nq+' '+rawq))
+      return `❤️ HP/MP pulih seiring waktu dan dari potion. Bawa potion secukupnya sebelum farming/boss, jangan tunggu sekarat baru minum, dan gear dengan bonus HP/MP bisa dicek di menu Stat List per job. Kalau sering kehabisan, monsternya mungkin terlalu tinggi buat levelmu — turun 2–5 level lebih efisien.`;
+    if (/(gear|senjata|armor|stat)/.test(nq) && /(warrior|ranger|breaker|magician)/.test(nq) && /(terbaik|bagus|level|stat|apa)/.test(nq) && typeof DATA !== 'undefined') {
+      const job = ['Warrior','Ranger','Breaker','Magician'].find(j => nq.includes(j.toLowerCase()));
+      const lvMatch = nq.match(/level (\d+)/);
+      const pool = DATA.gear.filter(g => String(g.cls||'').includes(job) && g.dmg);
+      const sortedPool = pool.slice().sort((a,b)=>(parseInt(a.lv)||0)-(parseInt(b.lv)||0)); const pick = lvMatch ? sortedPool.filter(g => parseInt(g.lv) <= parseInt(lvMatch[1])).slice(-3) : sortedPool.slice(-3);
+      if (pick.length) return `⚔️ Senjata ${job}${lvMatch ? ' sampai level ' + lvMatch[1] : ' level tertinggi di data'}:\n` + pick.map(g => `• ${g.n} (Lv ${g.lv}) — damage dasar ${g.dmg}`).join('\n') + `\n\nTabel lengkap +0 s/d +15 dan gear lainnya ada di menu Stat List, pilih job ${job}. Enchant senjata 100% sukses sampai +6.`;
+    }
+    if (/\bharga\b/.test(nq) && typeof DATA !== 'undefined') {
+      const priced = findIn(DATA.crafting, q, i => i.n);
+      if (priced && (' '+nq+' ').includes(' '+norm(priced.n)+' '))
+        return `💰 Harga ${priced.n} di market berubah-ubah tergantung server & stok, jadi tidak ada harga tetap yang bisa kujanjikan. Cara dapatnya: ${priced.mat || '-'}${priced.where && priced.where.length ? '\n📍 ' + priced.where.join('; ') : ''}\nKalau mau jual, cek harga listing sejenis di market saat itu juga — item event biasanya naik setelah event tutup.`;
+    }
     if (/(redeem|kupon|coupon|kode|code|gift|hadiah gratis)/.test(nq)) return REDEEM_INFO;
-    if (/(profit|untung|gold|farming|farm|cuan|kaya|jual|dagang|market)/.test(nq))
+    if (/(profit|untung|gold|cuan|kaya|jual|dagang|market)/.test(nq))
       return `💰 Cara profit dari event yang sedang jalan:
 
 1. Way of Holiday Check In (21 Des–9 Jan) & Way of Adventure Check In (31 Des–30 Jan): login tiap hari, jangan bolong — hadiah check-in itu gratis, dan item event biasanya naik harga di market setelah event selesai. Simpan dulu, jual belakangan.
@@ -738,8 +778,8 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
     if (typeof DATA !== 'undefined') {
       const item = findIn(DATA.crafting, q, i => i.n);
       const craftIntent = /(craft|buat|bikin|bahan|resep|dapat|drop)/.test(nq) && !/\bboss\b/.test(nq);
-      if (craftIntent && item && !(' '+nq+' ').includes(' '+norm(item.n)+' ')) {
-        const cands = candidates(DATA.crafting, q, i => i.n, 5);
+      if (craftIntent && (!item || !(' '+nq+' ').includes(' '+norm(item.n)+' '))) {
+        const cands = candidates(DATA.crafting, nq, i => i.n, 5);
         if (cands.length > 1) return askChoices('crafting', cands, 'crafting bahan');
       }
       if (item && (craftIntent || (' '+nq+' ').includes(' '+norm(item.n)+' '))) {
@@ -800,7 +840,7 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
       return `🏟️ PvP & Guild TWOM:\n• PvP paling ramai di arena dan Hunting Ground — event Hunting Ground Preseason sedang jalan 24 Des–21 Jan.\n• Breaker & Ranger unggul burst jarak, Warrior unggul tahan badan, Magician unggul damage area.\n• Guild membantu bossing, party leveling, dan info spawn boss — gabung guild aktif di servermu, terutama yang rajin boss hunt.\n• Enchant senjata minimal +6 sebelum serius PvP, bedanya kerasa banget.`;
     if (/(pet|mount|tunggangan|kostum|costume|style room|pose)/.test(nq))
       return `🐾 Pet, mount & kostum:\n• Style Room baru bisa mengatur kostum, rambut, ekspresi, dan pose karaktermu.\n• Kostum event biasanya terbatas waktu — kalau dapat dari event, simpan; setelah event tutup harganya di market naik.\n• Pet/mount membantu mobilitas dan gaya; cek hadiah check-in event yang sedang jalan (Way of Holiday s/d 9 Jan).`;
-    if (/(server|ganesha|pc|komputer|main di pc)/.test(nq))
+    if (/(server|ganesha|\bpc\b|komputer|main di pc)/.test(nq))
       return `🖥️ Server & versi PC:\n• TWOM versi PC (BETA) sudah dibuka khusus Server Ganesha — main di withhive.com/games/32.\n• Di HP tetap bisa main seperti biasa, akun yang sama.\n• Notice resmi: minimum Android akan naik dari 7.0 ke 9.0 (jadwal menyusul di notice Hive).`;
     if (/(hunting ground)/.test(nq))
       return `🏹 Hunting Ground: Preseason sedang dibuka 24 Des 2026 s/d 21 Jan 2027. Ikut dari awal musim buat kejar reward preseason selagi belum ramai — ini juga momen profit terbaik, drop awal musim paling gampang dijual.`;
@@ -833,6 +873,13 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
       }
       // Drop: item ini drop dari mana / siapa
       if (/(drop|dapat dari|jatuh dari|farm di mana|farming di mana)/.test(nq)) {
+        const monWord = nq.split(' ').find(w => w.length >= 4 && !['drop','dapat','dari','jatuh','farm','farming','mana','dimana'].includes(w));
+        if (monWord) {
+          const spots = [];
+          for (const m of DATA.maps) for (const mon of (m.monsters||[]))
+            if (norm(mon.n).includes(monWord)) spots.push(`• ${mon.n} (Lv ${mon.lv}) — ${m.n}`);
+          if (spots.length) return `🎯 Monster "${monWord}" ada di:\n` + spots.slice(0,8).join('\n') + `\n\nBahan/item yang berhubungan bisa dicek di menu Crafting.`;
+        }
         const hits = DATA.crafting.filter(i => norm(i.mat).split(' ').some(w => w.length > 3 && (' '+nq+' ').includes(' '+w+' '))).slice(0, 4);
         const item = findIn(DATA.crafting, q, i => i.n);
         if (item) return `🎁 ${item.n}\n📦 Cara dapat: ${item.mat || '-'}${item.where && item.where.length ? '\n📍 ' + item.where.join('; ') : ''}`;
