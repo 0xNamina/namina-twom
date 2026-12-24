@@ -698,7 +698,7 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
     // Crafting
     if (typeof DATA !== 'undefined') {
       const item = findIn(DATA.crafting, q, i => i.n);
-      const craftIntent = /(craft|buat|bikin|bahan|resep|dapat|drop|di mana|dimana)/.test(nq);
+      const craftIntent = /(craft|buat|bikin|bahan|resep|dapat|drop)/.test(nq) && !/\bboss\b/.test(nq);
       if (craftIntent && item && !(' '+nq+' ').includes(' '+norm(item.n)+' ')) {
         const cands = candidates(DATA.crafting, q, i => i.n, 5);
         if (cands.length > 1) return askChoices('crafting', cands, 'crafting bahan');
@@ -751,7 +751,7 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
     if (/(cara|tutorial).*(enchant|tempa)/.test(nq))
       return `✨ Tutorial enchant:\n1. Siapkan scroll enchant sesuai jenisnya (senjata/armor).\n2. Senjata 100% sukses sampai +6 — amankan dulu sampai +6, ini lompatan damage terbesar yang pasti berhasil.\n3. +7 = 30%, +8 = 10%, +9 ke atas = 5% (scroll biasa) — pakai scroll bagus/berkat kalau ada buat langkah ini.\n4. Armor 100% sampai +4, +5 = 30%, +6 = 10%.\n5. Cek damage/defense tiap level +0 s/d +15 di menu Stat List sebelum bakar scroll.`;
     // ===== Pengetahuan umum TWOM =====
-    if (/(leveling|naik level|exp|grinding|spot level)/.test(nq))
+    if (/(leveling|naik level|naikin|level up|exp|grinding|spot level|level 1|awal main)/.test(nq))
       return `📈 Leveling TWOM:\n• Kerjakan quest utama dulu — EXP quest paling stabil di awal, urutannya ada di menu Quest.\n• Farming monster 2–5 level di atas levelmu: EXP lebih besar, tapi jangan sampai sering mati (buang waktu jalan balik).\n• Party dengan job lain mempercepat kill dan aman buat map ramai.\n• Manfaatkan Hot Time/event EXP kalau sedang jalan, dan check-in event buat bonus.\n• Tanya aku nama map-nya, nanti kusebutkan monster + levelnya di sana.`;
     if (/(job|class|kelas|build|skill|warrior|ranger|breaker|magician)/.test(nq) && /(bagus|terbaik|pilih|build|skill|main|job|class)/.test(nq))
       return `⚔️ Job di TWOM:\n• Warrior — melee tanky, HP & defense besar, enak buat bossing dan pemula.\n• Ranger — serangan jarak jauh, damage konsisten, aman farming dari jauh.\n• Breaker — burst damage besar pakai sub-weapon, enak PvP tapi lebih rapuh.\n• Magician — magic damage area, farming ramai paling cepat, tapi HP tipis.\n\nStat senjata & gear tiap job dari +0 s/d +15 ada lengkap di menu Stat List. Tanya nama senjatanya, kuhitungkan damage enchant-nya.`;
