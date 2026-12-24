@@ -573,25 +573,21 @@ Kalau notice resmi nanti membagikan coupon code, langsung ku-update di sini leng
   function answerKooii(q){
     const nq = norm(q);
     if (/(redeem|kupon|coupon|kode|code|gift|hadiah gratis)/.test(nq)) return REDEEM_INFO;
+    if (/(profit|untung|gold|farming|farm|cuan|kaya|jual|dagang|market)/.test(nq))
+      return `💰 Cara profit dari event yang sedang jalan:
+
+1. Way of Holiday Check In (21 Des–9 Jan) & Way of Adventure Check In (31 Des–30 Jan): login tiap hari, jangan bolong — hadiah check-in itu gratis, dan item event biasanya naik harga di market setelah event selesai. Simpan dulu, jual belakangan.
+2. HUNTING GROUND Preseason (24 Des–21 Jan): ikut dari awal musim, kejar reward preseason selagi pemain lain belum ramai — drop & reward awal musim paling gampang dijual.
+3. FREE Web Shop Weekly Gift di imo-shop.com2us.com: klaim tiap minggu, jangan sampai hangus.
+4. Item musiman/kostum event: beli murah saat event jalan (supply banyak), jual setelah event tutup (supply berhenti, harga naik).
+
+Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling murah justru saat semua orang dapat item yang sama.`;
     if (/(event|acara|hot time|maintenance|update|terbaru)/.test(nq)) return EVENT_INFO;
     if (/(halo|hai|hello|pagi|siang|malam)/.test(nq) && nq.length < 20)
       return 'Halo juga! 🎧 Mau tanya apa soal TWOM? Event, redeem code, boss, crafting, quest — gas aja.';
     if (/(terima kasih|makasih|thanks)/.test(nq))
       return 'Sama-sama! Semoga drop-nya wangi hari ini 🍀';
 
-    // Boss / mob
-    if (typeof BOSS_DATA !== 'undefined') {
-      const boss = findIn(Object.keys(BOSS_DATA), q, k => k);
-      if (boss && (/(boss|respawn|spawn|di mana|dimana|lokasi|berapa lama)/.test(nq) || norm(boss).length > 3)) {
-        const b = BOSS_DATA[boss];
-        let out = `👹 ${boss}`;
-        if (b.respawnMin) out += `\n⏱️ Respawn: ${b.respawnMin} menit setelah dibunuh`;
-        else if (b.respawnText && b.respawnText !== '-') out += `\n⏱️ Respawn: ${b.respawnText}`;
-        if (b.location) out += `\n📍 Lokasi spawn: ${b.location}`;
-        out += `\n\nMau dihitung otomatis? Buka menu Boss Timer, tulis nama "${boss}", set jam kill-nya — sirine bunyi 2 menit sebelum spawn.`;
-        return out;
-      }
-    }
     // Crafting
     if (typeof DATA !== 'undefined') {
       const item = findIn(DATA.crafting, q, i => i.n);
@@ -610,6 +606,19 @@ Kalau notice resmi nanti membagikan coupon code, langsung ku-update di sini leng
       const map = findIn(DATA.maps, q, i => i.n);
       if (map && /(ke |rute|portal|jalan|pergi|map|tempat)/.test(nq)) {
         return `🗺️ ${map.n}\nMonster di sana: ${map.monsters.slice(0, 6).map(m => m.n + ' (Lv ' + m.lv + ')').join(', ')}\n\nRute langkah demi langkah dari village (Lanos/Siras) ada di menu Tempat & Portal — pilih "${map.n}".`;
+      }
+    }
+    // Boss / mob
+    if (typeof BOSS_DATA !== 'undefined') {
+      const boss = findIn(Object.keys(BOSS_DATA), q, k => k);
+      if (boss && (/(boss|respawn|spawn|di mana|dimana|lokasi|berapa lama|mob|monster)/.test(nq) || (' '+nq+' ').includes(' '+norm(boss)+' '))) {
+        const b = BOSS_DATA[boss];
+        let out = `👹 ${boss}`;
+        if (b.respawnMin) out += `\n⏱️ Respawn: ${b.respawnMin} menit setelah dibunuh`;
+        else if (b.respawnText && b.respawnText !== '-') out += `\n⏱️ Respawn: ${b.respawnText}`;
+        if (b.location) out += `\n📍 Lokasi spawn: ${b.location}`;
+        out += `\n\nMau dihitung otomatis? Buka menu Boss Timer, tulis nama "${boss}", set jam kill-nya — sirine bunyi 2 menit sebelum spawn.`;
+        return out;
       }
     }
     if (/(enchant|stat|damage|defense|senjata|gear|armor)/.test(nq))
