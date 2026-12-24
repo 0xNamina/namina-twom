@@ -563,7 +563,9 @@ Kalau notice resmi nanti membagikan coupon code, langsung ku-update di sini leng
       if (nq.includes(' ' + name + ' ')) score = name.length + 100;
       else {
         const words = name.split(' ').filter(w => w.length > 2);
-        const hit = words.filter(w => nq.includes(' ' + w + ' ')).length;
+        const qwords = nq.trim().split(' ');
+        const hit = words.filter(w => nq.includes(' ' + w + ' ') ||
+          qwords.some(qw => qw.length >= 3 && (w.startsWith(qw) || qw.startsWith(w)))).length;
         if (hit) score = hit * 10 + (hit === words.length ? 50 : 0);
       }
       if (score > bestScore) { bestScore = score; best = item; }
@@ -608,8 +610,27 @@ Kalau notice resmi nanti membagikan coupon code, langsung ku-update di sini leng
       return (bestD === 1 || (bestD === 2 && best[0] === w[0])) ? best : w;
     }).join(' ');
   }
+
+  // ===== Training konteks: singkatan, teks tidak lengkap, follow-up =====
+  let lastTopic = null; // {kind, name} dari jawaban sebelumnya
+  const SYNONYMS = [
+    [/\bresp\b/g, 'respawn'], [/\bloc\b/g, 'lokasi'], [/\bmat\b/g, 'bahan'],
+    [/\breq\b/g, 'bahan'], [/\blvl\b/g, 'level'], [/\bexp\b/g, 'exp'],
+    [/\bkraf\w*/g, 'crafting'], [/\bbikin\b/g, 'crafting bikin'],
+    [/\bbuat\b/g, 'crafting buat'], [/\bdapetin\b/g, 'dapat'],
+    [/\bnyari\b/g, 'cari'], [/\bkemana\b/g, 'ke mana'],
+    [/\bdimana\b/g, 'di mana'], [/\bgmn\b/g, 'gimana'], [/\btrs\b/g, 'terus'],
+    [/\baja\b/g, 'saja'], [/\bpls\b/g, 'tolong'], [/\binfoin\b/g, 'info'],
+    [/\bspawnnya\b/g, 'spawn'], [/\bbahannya\b/g, 'bahan'],
+    [/\blokasinya\b/g, 'lokasi'], [/\brespawnnya\b/g, 'respawn'],
+  ];
+  function expandSynonyms(nq){
+    let out = ' ' + nq + ' ';
+    for (const [re, rep] of SYNONYMS) out = out.replace(re, rep);
+    return out.trim();
+  }
   function answerKooii(q){
-    const nq = correctTypos(norm(q));
+    const nq = expandSynonyms(correctTypos(norm(q)));
     if (/(redeem|kupon|coupon|kode|code|gift|hadiah gratis)/.test(nq)) return REDEEM_INFO;
     if (/(profit|untung|gold|farming|farm|cuan|kaya|jual|dagang|market)/.test(nq))
       return `💰 Cara profit dari event yang sedang jalan:
@@ -626,6 +647,13 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
     if (/(terima kasih|makasih|thanks)/.test(nq))
       return 'Sama-sama! Semoga drop-nya wangi hari ini 🍀';
 
+
+    // Follow-up: pertanyaan lanjutan tanpa menyebut nama lagi
+    if (lastTopic && nq.split(' ').length <= 5 && /(bahannya|bahan|lokasinya|lokasi|respawn|spawn|terus|lanjut|selanjutnya|gimana caranya|caranya|di mana|dimana)/.test(nq)
+        && !/(event|redeem|coupon|kupon|profit)/.test(nq)) {
+      const again = answerKooii(lastTopic.name + ' ' + nq);
+      if (again && !again.startsWith('Maaf')) return again;
+    }
     // Crafting
     if (typeof DATA !== 'undefined') {
       const item = findIn(DATA.crafting, q, i => i.n);
@@ -633,6 +661,7 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
         let out = `🔨 ${item.n} (Lv ${item.lv || '-'}, ${item.cls || 'All'})`;
         if (item.mat) out += `\n📦 Bahan / cara dapat: ${item.mat}`;
         if (item.where && item.where.length) out += `\n📍 Ke mana: ${item.where.join('; ')}`;
+        lastTopic = {kind:'crafting', name:item.n};
         out += `\n\nDetail lengkapnya ada di menu Crafting, cari "${item.n}".`;
         return out;
       }
@@ -655,11 +684,21 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
         if (b.respawnMin) out += `\n⏱️ Respawn: ${b.respawnMin} menit setelah dibunuh`;
         else if (b.respawnText && b.respawnText !== '-') out += `\n⏱️ Respawn: ${b.respawnText}`;
         if (b.location) out += `\n📍 Lokasi spawn: ${b.location}`;
+        lastTopic = {kind:'boss', name:boss};
         out += `\n\nMau dihitung otomatis? Buka menu Boss Timer, tulis nama "${boss}", set jam kill-nya — sirine bunyi 2 menit sebelum spawn.`;
         return out;
       }
     }
 
+
+    if (/(tutorial|cara main|pemula|baru main|mulai main|panduan)/.test(nq))
+      return `🎓 Tutorial TWOM buat pemula:\n\n1. Pilih faksi: Lanos (Woody-Weedy Village) atau Siras (Woody-Wordy Village) — ini desa awalmu.\n2. Pilih job: Warrior (tanky), Ranger (jarak jauh), Breaker (burst), Magician (area). Pemula paling aman: Warrior/Ranger.\n3. Ikuti quest utama dari NPC di village — urutan lengkap Bahasa Indonesia ada di menu Quest di web ini.\n4. Leveling: quest dulu, lalu farming monster 2–5 level di atasmu, party biar cepat.\n5. Gear: crafting dari bahan drop (menu Crafting), enchant senjata sampai +6 itu 100% sukses.\n6. Boss: catat jam kill di menu Boss Timer, sirine bunyi 2 menit sebelum spawn.\n7. Event & check-in: login tiap hari, klaim Weekly Gift di web shop — gratisan ini yang bikin cepat kaya.\n\nMau tutorial bagian mana? Tanya saja: "tutorial enchant", "tutorial boss timer", "cara redeem", "cara profit".`;
+    if (/(tutorial|cara).*(timer|sirine)|timer.*(tutorial|cara)/.test(nq))
+      return `⏰ Tutorial Boss Timer:\n1. Buka menu Boss Timer.\n2. Tulis nama boss (mis. DEVILANG) — info respawn + lokasi langsung muncul.\n3. Isi jam kill dan durasi respawn (menit), tap tambah timer.\n4. Timer yang mau spawn otomatis naik ke atas; 2 menit sebelum spawn sirine pemadam bunyi 10 detik.\n5. Sudah standby di lokasi? Tap tombol "Sudah Standby" buat mematikan sirine — spawn berikutnya bunyi lagi.\n6. Boss mati? Tap "Dibunuh Sekarang", timer siklus berikutnya jalan sendiri.`;
+    if (/(cara|tutorial).*(redeem|coupon|kupon|tukar kode)/.test(nq))
+      return `🎁 Cara redeem di TWOM:\n1. Weekly Gift: buka imo-shop.com2us.com, login akunmu, klaim FREE Web Shop Weekly Gift tiap minggu.\n2. Coupon code (kalau notice resmi membagikan): masukkan kodenya lewat menu Coupon Exchange di dalam game.\n3. Hadiah check-in event: klaim langsung di dalam game tiap hari selama event jalan.\n\nSaat ini belum ada coupon code aktif di notice resmi — tanya "redeem code terbaru" buat status terbarunya.`;
+    if (/(cara|tutorial).*(enchant|tempa)/.test(nq))
+      return `✨ Tutorial enchant:\n1. Siapkan scroll enchant sesuai jenisnya (senjata/armor).\n2. Senjata 100% sukses sampai +6 — amankan dulu sampai +6, ini lompatan damage terbesar yang pasti berhasil.\n3. +7 = 30%, +8 = 10%, +9 ke atas = 5% (scroll biasa) — pakai scroll bagus/berkat kalau ada buat langkah ini.\n4. Armor 100% sampai +4, +5 = 30%, +6 = 10%.\n5. Cek damage/defense tiap level +0 s/d +15 di menu Stat List sebelum bakar scroll.`;
     // ===== Pengetahuan umum TWOM =====
     if (/(leveling|naik level|exp|grinding|spot level)/.test(nq))
       return `📈 Leveling TWOM:\n• Kerjakan quest utama dulu — EXP quest paling stabil di awal, urutannya ada di menu Quest.\n• Farming monster 2–5 level di atas levelmu: EXP lebih besar, tapi jangan sampai sering mati (buang waktu jalan balik).\n• Party dengan job lain mempercepat kill dan aman buat map ramai.\n• Manfaatkan Hot Time/event EXP kalau sedang jalan, dan check-in event buat bonus.\n• Tanya aku nama map-nya, nanti kusebutkan monster + levelnya di sana.`;
