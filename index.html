@@ -630,6 +630,34 @@ Kalau notice resmi nanti membagikan coupon code, langsung ku-update di sini leng
     for (const [re, rep] of SYNONYMS) out = out.replace(re, rep);
     return out.trim();
   }
+
+  // Pilihan saat nama tidak lengkap/ambigu
+  let pendingChoices = null; // [{label, query}]
+  function candidates(list, q, getName, limit){
+    const qwords = norm(q).split(' ').filter(w => w.length >= 3 &&
+      !['cara','buat','bikin','crafting','craft','bahan','resep','boss','respawn','spawn','lokasi','dimana','gimana','yang','untuk','dapat','info','tolong'].includes(w));
+    if (!qwords.length) return [];
+    const scored = [];
+    for (const item of list) {
+      const name = norm(getName(item));
+      const words = name.split(' ').filter(w => w.length > 2);
+      let hit = 0;
+      for (const qw of qwords) {
+        if (words.some(w => w === qw || (qw.length >= 4 && w.startsWith(qw)) ||
+            editDist(qw, w) === 1 || (qw.length >= 4 && qw[0] === w[0] && isSubseq(qw, w)))) hit++;
+      }
+      if (hit) scored.push({item, name:getName(item), hit, ratio:hit/qwords.length});
+    }
+    scored.sort((a,b) => b.hit - a.hit || a.name.length - b.name.length);
+    const top = scored.length ? scored[0].hit : 0;
+    return scored.filter(c => c.hit === top).slice(0, limit || 5);
+  }
+  function askChoices(kind, cands, suffix){
+    pendingChoices = cands.map(c => ({label:c.name, query:c.name + ' ' + suffix}));
+    return 'Yang kamu maksud yang mana? 🎧\n' +
+      cands.map((c,i) => (i+1) + '. ' + c.name).join('\n') +
+      '\n\nBalas nomornya saja (mis. "1") atau tulis nama lengkapnya.';
+  }
   function answerKooii(q){
     const nq = correctTypos(expandSynonyms(norm(q)));
     if (/(redeem|kupon|coupon|kode|code|gift|hadiah gratis)/.test(nq)) return REDEEM_INFO;
@@ -649,6 +677,18 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
       return 'Sama-sama! Semoga drop-nya wangi hari ini 🍀';
 
 
+
+    // User memilih dari daftar pilihan sebelumnya
+    if (pendingChoices) {
+      const num = parseInt(norm(q), 10);
+      if (!isNaN(num) && num >= 1 && num <= pendingChoices.length && norm(q).length <= 2) {
+        const chosen = pendingChoices[num-1];
+        pendingChoices = null;
+        return answerKooii(chosen.query);
+      }
+      const byName = pendingChoices.find(c => norm(q).includes(norm(c.label)) || norm(c.label).includes(norm(q)));
+      if (byName && norm(q).length >= 3) { pendingChoices = null; return answerKooii(byName.query); }
+    }
     // Follow-up: pertanyaan lanjutan tanpa menyebut nama lagi
     if (lastTopic && nq.split(' ').length <= 5 && /(bahannya|bahan|lokasinya|lokasi|respawn|spawn|terus|lanjut|selanjutnya|gimana caranya|caranya|di mana|dimana)/.test(nq)
         && !/(event|redeem|coupon|kupon|profit)/.test(nq)) {
@@ -658,7 +698,12 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
     // Crafting
     if (typeof DATA !== 'undefined') {
       const item = findIn(DATA.crafting, q, i => i.n);
-      if (item && (/(craft|buat|bikin|bahan|resep|dapat|drop|di mana|dimana)/.test(nq) || (' '+nq+' ').includes(' '+norm(item.n)+' '))) {
+      const craftIntent = /(craft|buat|bikin|bahan|resep|dapat|drop|di mana|dimana)/.test(nq);
+      if (craftIntent && item && !(' '+nq+' ').includes(' '+norm(item.n)+' ')) {
+        const cands = candidates(DATA.crafting, q, i => i.n, 5);
+        if (cands.length > 1) return askChoices('crafting', cands, 'crafting bahan');
+      }
+      if (item && (craftIntent || (' '+nq+' ').includes(' '+norm(item.n)+' '))) {
         let out = `🔨 ${item.n} (Lv ${item.lv || '-'}, ${item.cls || 'All'})`;
         if (item.mat) out += `\n📦 Bahan / cara dapat: ${item.mat}`;
         if (item.where && item.where.length) out += `\n📍 Ke mana: ${item.where.join('; ')}`;
@@ -679,7 +724,12 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
     // Boss / mob
     if (typeof BOSS_DATA !== 'undefined') {
       const boss = findIn(Object.keys(BOSS_DATA), q, k => k);
-      if (boss && (/(boss|respawn|spawn|di mana|dimana|lokasi|berapa lama|mob|monster)/.test(nq) || (' '+nq+' ').includes(' '+norm(boss)+' '))) {
+      const bossIntent = /(boss|respawn|spawn|di mana|dimana|lokasi|berapa lama|mob|monster)/.test(nq);
+      if (bossIntent && boss && !(' '+nq+' ').includes(' '+norm(boss)+' ')) {
+        const cands = candidates(Object.keys(BOSS_DATA), q, k => k, 5);
+        if (cands.length > 1) return askChoices('boss', cands, 'boss respawn lokasi');
+      }
+      if (boss && (bossIntent || (' '+nq+' ').includes(' '+norm(boss)+' '))) {
         const b = BOSS_DATA[boss];
         let out = `👹 ${boss}`;
         if (b.respawnMin) out += `\n⏱️ Respawn: ${b.respawnMin} menit setelah dibunuh`;
