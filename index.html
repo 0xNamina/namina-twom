@@ -627,7 +627,7 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
     // Crafting
     if (typeof DATA !== 'undefined') {
       const item = findIn(DATA.crafting, q, i => i.n);
-      if (item && /(craft|buat|bikin|bahan|resep|dapat|drop|di mana|dimana)/.test(nq)) {
+      if (item && (/(craft|buat|bikin|bahan|resep|dapat|drop|di mana|dimana)/.test(nq) || (' '+nq+' ').includes(' '+norm(item.n)+' '))) {
         let out = `🔨 ${item.n} (Lv ${item.lv || '-'}, ${item.cls || 'All'})`;
         if (item.mat) out += `\n📦 Bahan / cara dapat: ${item.mat}`;
         if (item.where && item.where.length) out += `\n📍 Ke mana: ${item.where.join('; ')}`;
