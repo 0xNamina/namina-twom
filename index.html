@@ -1317,6 +1317,14 @@ body.backbtn-hidden .backbtn{opacity:0;transform:translateY(-160%);pointer-event
   .jobhero{grid-template-columns:minmax(300px,460px) minmax(0,1fr)}
   .jobhero .jobimg{min-height:0}
 }
+
+/* Pilihan bahasa di footer, tengah di bawah semua menu */
+.lang-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;text-align:center;margin:18px auto 6px}
+.lang-label{font-weight:800;color:var(--gold-light)}
+.lang-btn{cursor:pointer;border-radius:999px;padding:10px 18px;font-weight:800;font-size:.95rem;color:#e8eefc;background:rgba(37,47,110,.92);border:2px solid rgba(147,168,255,.55)}
+.lang-btn:hover{border-color:#f5c542}
+.lang-btn.active{background:linear-gradient(180deg,#f5c542,#d97706);color:#1a1400;border-color:#ffe9a8}
+footer{text-align:center}
 </style>
 <script>function showMenu(id){document.querySelectorAll('main section').forEach(function(x){x.classList.toggle('active',x.id===id)});document.body.setAttribute('data-page',id);window.scrollTo({top:0,behavior:'smooth'});}function showJob(name){showMenu('job-'+name);}document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-page','home');var tb=document.getElementById('toTopBtn');if(tb){window.addEventListener('scroll',function(){tb.classList.toggle('show',window.scrollY>320);},{passive:true});}});</script>
 </head>
@@ -1590,8 +1598,13 @@ body.backbtn-hidden .backbtn{opacity:0;transform:translateY(-160%);pointer-event
     <a class="foot-btn" href="https://imo.com2us.com/en?r=p1" target="_blank" rel="noopener">Official Website</a>
     <a class="foot-btn" href="https://play.google.com/store/apps/details?id=com.com2us.imo.normal.freefull.google.global.android.common" target="_blank" rel="noopener">Google Play Store</a>
     <a class="foot-btn" href="https://imo.com2us.com/en?r=p1" target="_blank" rel="noopener">Beta Test / PC Client (Official Web)</a>
-    <a class="foot-btn" href="https://imo-shop.com2us.com" target="_blank" rel="noopener">Official Web Shop</a>
-    <a class="foot-btn" href="https://www.withhive.com/notice/game/32" target="_blank" rel="noopener">Notice &amp; Event Hive</a>
+        <a class="foot-btn" href="https://www.withhive.com/notice/game/32" target="_blank" rel="noopener">Notice &amp; Event Hive</a>
+  </div>
+  <div class="lang-row" role="group" aria-label="Bahasa / Language / 언어">
+    <span class="lang-label">🌐 <span>Bahasa</span></span>
+    <button type="button" class="lang-btn" data-lang="id" onclick="setLang('id')">🇮🇩 Indonesia</button>
+    <button type="button" class="lang-btn" data-lang="en" onclick="setLang('en')">🇬🇧 English</button>
+    <button type="button" class="lang-btn" data-lang="ko" onclick="setLang('ko')">🇰🇷 한국어</button>
   </div>
   <div class="footer-note">Data &amp; Artwork: Com2uS / Hive &amp; Fandom IMO: The World of Magic &bull; Situs fan-made untuk komunitas, tidak berafiliasi dengan Com2uS.</div>
 </footer>
@@ -2549,6 +2562,241 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     armIdle();
   }, {passive:true});
   armIdle();
+})();
+</script>
+<script>
+(function(){
+var DICT={
+en:{
+"Panduan lengkap komunitas Lanos & Siras: pilih job favoritmu, cek resep crafting + lokasi NPC, ikuti quest berbahasa Indonesia, rute portal otomatis, tabel enchant +0 s/d +15, boss timer bersirine, hingga event terbaru Com2uS.":"Complete Lanos & Siras community guide: pick your favorite job, check crafting recipes + NPC locations, follow quests, automatic portal routes, enchant table +0 to +15, boss timer with siren, and the latest Com2uS events.",
+"⚔️ Job/Karakter apa kamu?":"⚔️ What is your job/character?",
+"Tekan karakter untuk membuka halaman job-nya: deskripsi, stat rekomendasi official & komunitas, tips train, instant dungeon, dan stat semua senjatanya +0 sampai +15.":"Tap a character to open its job page: description, official & community stat recommendations, training tips, instant dungeon, and all weapon stats +0 to +15.",
+"👈 Geser untuk memilih karakter 👉":"👈 Swipe to choose your character 👉",
+"Pedang & perisai — garis depan":"Sword & shield — front line",
+"Panah jarak jauh — critical tinggi":"Long-range bow — high critical",
+"Staff — damage besar & support":"Staff — big damage & support",
+"Claw & tonfa — burst melee cepat":"Claw & tonfa — fast melee burst",
+"Pusat Info & Fitur":"Info & Features",
+"Resep senjata, armor, sepatu, topi & aksesori lengkap dengan bahan-bahannya. Ada pencarian.":"Weapon, armor, shoe, hat & accessory recipes with materials. Search included.",
+"Semua quest step-by-step berbahasa Indonesia, lengkap dengan hadiah tiap langkah.":"All quests step by step, with rewards for every step.",
+"Tempat & Portal":"Places & Portals",
+"Cari tempat tujuan, lihat rute portalnya langkah demi langkah dari desa awal.":"Find your destination and see the portal route step by step from the starting village.",
+"Semua senjata & gear tiap job langsung tampil dengan stat +0 s/d +15, tanpa form.":"All weapons & gear for each job with +0 to +15 stats, no forms.",
+"Hitung spawn boss, sirine pemadam 2 menit sebelum spawn, data respawn + lokasi.":"Track boss spawns, fire-truck siren 2 minutes before spawn, respawn + location data.",
+"Event terbaru TWOM: cara mengikuti, hadiah & tukar item event, plus status redeem code / coupon terbaru.":"Latest TWOM events: how to join, rewards & event item exchanges, plus the latest redeem code / coupon status.",
+"Kembali ke Utama":"Back to Home",
+"Menu Crafting":"Crafting Menu",
+"Semua resep dan bahannya sudah ada di sini, tidak perlu buka situs lain. Cari nama item atau bahan, lalu saring per kategori dari sepatu sampai senjata.":"All recipes and materials are here, no need to open other sites. Search by item or material, then filter by category from shoes to weapons.",
+"Menu Quest":"Quest Menu",
+"Semua quest dari Fandom TWOM, langkah demi langkah berbahasa Indonesia. Nama NPC, item, dan tempat tetap nama aslinya biar gampang dicari di game. Klik quest untuk membuka langkahnya.":"All quests from the TWOM Fandom, step by step. NPC, item, and place names keep their original names so they are easy to find in game. Tap a quest to open its steps.",
+"Tempat, Portal & Cara Pergi":"Places, Portals & How to Get There",
+"Lokasi awalmu selalu di":"Your starting location is always the",
+". Pilih faksimu, cari tempat tujuan, klik":". Choose your faction, find your destination, tap",
+"Rute ke sini":"Route here",
+"— rutenya dihitung lewat NPC teleport di village dan NPC di luar village, lengkap harus ke mana dan pilih menu apa.":"— the route is calculated via the village teleport NPC and NPCs outside the village, including where to go and which menu to choose.",
+"Stat List — Enchant +1 s/d +15":"Stat List — Enchant +1 to +15",
+"Pilih job — semua senjata dan gear job itu langsung tampil dengan stat +0 sampai +15. Tanpa form, tanpa hitung manual.":"Pick a job — all its weapons and gear show instantly with +0 to +15 stats. No forms, no manual math.",
+"ℹ️ Cara Pakai Boss Timer":"ℹ️ How to Use the Boss Timer",
+"Otomatis:":"Automatic:","beri":"give the","nama boss dengan benar":"correct boss name",
+"untuk menetapkan timer dan mendapatkan info waktu respawn + lokasi spawn terbaru dari data resmi/komunitas —":"to set the timer and get the latest respawn time + spawn location from official/community data —",
+"tidak perlu edit waktu":"no need to edit the time",". Cukup tekan":". Just press",
+", next spawn dihitung otomatis dan dikunci mengikuti":", the next spawn is calculated automatically and locked to",
+"jam perangkat & zona waktu lokasimu":"your device clock & time zone",
+"Manual:":"Manual:","kamu bebas memberi nama dan waktunya sendiri. Nama":"you are free to set your own name and time. The name",
+"boleh dikosongkan":"may be left empty","— timer tetap jalan sesuai waktu yang kamu isi.":"— the timer still runs with the time you entered.",
+"Pilih dulu":"First choose","atau":"or","di bawah ini — menu isian baru muncul setelah kamu memilih.":"below — the input menu only appears after you choose.",
+"tekan":"press","untuk mengirim":"to send","seluruh list timer aktif":"your entire active timer list",
+"dalam satu link (mis. ke teman sebelum tidur). Teman yang membuka link langsung punya semua timer-nya dengan":"in one link (e.g. to a friend before sleeping). Whoever opens the link instantly gets all the timers with",
+"sisa waktu persis sama":"exactly the same remaining time",", tanpa setting apa pun — tinggal diteruskan.":", with no setup at all — just pass it on.",
+"Semua timer:":"All timers:","sirine 10 detik berbunyi 2 menit sebelum spawn":"a 10-second siren sounds 2 minutes before spawn",
+", ada tombol":", there is a","Sudah Standby":"I'm Ready","dan timer yang mau spawn otomatis":", and timers about to spawn automatically",
+"naik ke paling atas":"move to the top",". Tombol":". The","Sudah Dikill":"Killed",
+"di kartu timer baru muncul saat timer habis (boss sudah spawn) — tekan untuk lanjut ke spawn berikutnya.":"button on the timer card only appears when the timer ends (boss has spawned) — press it to continue to the next spawn.",
+"Nama bebas (boleh kosong), jam kill & durasi respawn kamu isi sendiri.":"Free name (may be empty), you enter the kill time & respawn duration yourself.",
+"Tulis nama boss yang benar, tekan “Sudah Dikill” — respawn, lokasi & next spawn otomatis dari data boss.":"Type the correct boss name, press “Killed” — respawn, location & next spawn come automatically from boss data.",
+"Peringatan otomatis 2 menit sebelum spawn • Mode Manual bebas isi sendiri, mode Otomatis cukup nama boss + tekan Sudah Dikill":"Automatic warning 2 minutes before spawn • Manual mode: enter it yourself, Automatic mode: just the boss name + press Killed",
+"Peringatan: Boss akan segera spawn dalam 2 menit!":"Warning: Boss will spawn in 2 minutes!","Tutup":"Close",
+"Timer Manual":"Manual Timer","Nama Boss / Mini Boss (bebas, boleh dikosongkan)":"Boss / Mini Boss Name (free, may be empty)",
+"Jam Kill (HH:MM:SS)":"Kill Time (HH:MM:SS)","Durasi Respawn (Menit)":"Respawn Duration (Minutes)",
+"Mulai Hitung Spawn":"Start Spawn Timer","Set Jam Sekarang":"Set Current Time","Tes Suara":"Test Sound",
+"Timer Otomatis":"Automatic Timer","Nama Boss (tulis dengan benar / pilih dari daftar)":"Boss Name (type it correctly / pick from the list)",
+"Ketik nama boss-nya — info respawn + lokasi spawn langsung tampil di sini, tanpa perlu edit waktu.":"Type the boss name — respawn info + spawn location appear here instantly, no time editing needed.",
+"☠️ Sudah Dikill — Mulai Timer Otomatis":"☠️ Killed — Start Automatic Timer",
+"🔗 Share Semua Timer":"🔗 Share All Timers",
+"Satu link berisi seluruh list timer aktif — teman yang membuka link langsung punya semua timer-nya dengan sisa waktu yang sama, tanpa setting lagi.":"One link contains your entire active timer list — whoever opens it instantly gets all the timers with the same remaining time, no setup needed.",
+"News — Event & Redeem TWOM":"News — TWOM Events & Redeem",
+"Berita event terbaru IMO: The World of Magic, dirangkum langsung dari tab":"Latest IMO: The World of Magic event news, summarized directly from the",
+"di halaman resmi":"tabs on the official page",
+"— isi halamannya dibaca penuh termasuk gambar banner-nya: event apa ini, bagaimana cara mengikutinya, apa yang didapat, dan bisa ditukar di mana.":"— the full page including banner images is read: what the event is, how to join, what you get, and where to exchange it.",
+"Terakhir diperbarui & dicek ke sumber resmi:":"Last updated & checked against official sources:",
+"🎁 Redeem Code / Coupon Terbaru":"🎁 Latest Redeem Code / Coupon","🎉 Event Aktif":"🎉 Active Events",
+"🔜 Akan Datang":"🔜 Coming Soon","📌 Notice Penting":"📌 Important Notices","🗂️ Sudah Berakhir":"🗂️ Ended",
+"Event apa ini":"What is this event","Cara mengikuti":"How to join","Yang didapat":"What you get","Ditukar / diklaim di mana":"Where to exchange / claim",
+"📖 Deskripsi & Kegunaan":"📖 Description & Role","📊 Stat Rekomendasi":"📊 Recommended Stats",
+"🏰 Instant Dungeon (IDB) per Tingkat":"🏰 Instant Dungeon (IDB) by Level",
+"🎲 Rate sukses enchant (scroll biasa)":"🎲 Enchant success rate (normal scroll)",
+"— Panduan Komunitas IMO: The World of Magic":"— IMO: The World of Magic Community Guide",
+"Data & Artwork: Com2uS / Hive & Fandom IMO: The World of Magic • Situs fan-made untuk komunitas, tidak berafiliasi dengan Com2uS.":"Data & Artwork: Com2uS / Hive & IMO: The World of Magic Fandom • Fan-made community site, not affiliated with Com2uS.",
+"Bahasa":"Language","Semua":"All","Senjata":"Weapons","Armor":"Armor","Sepatu":"Shoes","Topi":"Hats","Sarung Tangan":"Gloves","Aksesori":"Accessories","Lainnya":"Others",
+"senjata":"weapons","armor":"armor","sepatu":"shoes","topi":"hats","sarung tangan":"gloves","aksesori":"accessories","lainnya":"others",
+"Bahan / cara buat:":"Materials / how to make:","📍 Ke mana:":"📍 Where to go:","Mulai:":"Starts:","Sumber Fandom":"Fandom Source",
+"Dari:":"From:","Portal ke:":"Portal to:","Boss:":"Boss:","Monster:":"Monsters:",
+"Belum ada timer aktif. Pilih Manual atau Otomatis di atas untuk mulai menghitung.":"No active timers yet. Choose Manual or Automatic above to start counting.",
+"Hapus":"Delete","SPAWN SEKARANG!":"SPAWNING NOW!","✅ Sudah Standby":"✅ I'm Ready",
+"☠️ Sudah Dikill — Lanjut Spawn Berikutnya":"☠️ Killed — Continue to Next Spawn",
+"Tidak ditemukan. Coba kata kunci lain.":"Not found. Try another keyword.",
+"🔍 Cari item / bahan… contoh: leather, wand, boots":"🔍 Search item / material… e.g. leather, wand, boots",
+"🔍 Cari quest / NPC / item…":"🔍 Search quest / NPC / item…",
+"🔍 Cari tempat / monster / boss… contoh: lighthouse, devilang":"🔍 Search place / monster / boss… e.g. lighthouse, devilang",
+"Contoh: DEVILANG — kosongkan juga boleh, timer sesuai isianmu":"Example: DEVILANG — may also be left empty, timer follows your input",
+"Contoh: DEVILANG":"Example: DEVILANG","Kembali ke atas":"Back to top"
+},
+ko:{
+"Panduan lengkap komunitas Lanos & Siras: pilih job favoritmu, cek resep crafting + lokasi NPC, ikuti quest berbahasa Indonesia, rute portal otomatis, tabel enchant +0 s/d +15, boss timer bersirine, hingga event terbaru Com2uS.":"라노스 & 시라스 커뮤니티 완전 가이드: 직업 선택, 제작 레시피 + NPC 위치, 퀘스트, 자동 포탈 경로, +0~+15 강화 표, 사이렌 보스 타이머, 최신 Com2uS 이벤트까지.",
+"⚔️ Job/Karakter apa kamu?":"⚔️ 당신의 직업/캐릭터는?",
+"Tekan karakter untuk membuka halaman job-nya: deskripsi, stat rekomendasi official & komunitas, tips train, instant dungeon, dan stat semua senjatanya +0 sampai +15.":"캐릭터를 눌러 직업 페이지를 여세요: 설명, 공식 & 커뮤니티 추천 스탯, 사냥 팁, 인스턴트 던전, 모든 무기 +0~+15 스탯.",
+"👈 Geser untuk memilih karakter 👉":"👈 밀어서 캐릭터를 선택하세요 👉",
+"Pedang & perisai — garis depan":"검 & 방패 — 최전선","Panah jarak jauh — critical tinggi":"원거리 활 — 높은 크리티컬",
+"Staff — damage besar & support":"스태프 — 큰 데미지 & 서포트","Claw & tonfa — burst melee cepat":"클로 & 톤파 — 빠른 근접 버스트",
+"Pusat Info & Fitur":"정보 & 기능",
+"Resep senjata, armor, sepatu, topi & aksesori lengkap dengan bahan-bahannya. Ada pencarian.":"무기, 방어구, 신발, 모자 & 액세서리 레시피와 재료. 검색 가능.",
+"Semua quest step-by-step berbahasa Indonesia, lengkap dengan hadiah tiap langkah.":"모든 퀘스트를 단계별로, 각 단계 보상 포함.",
+"Tempat & Portal":"장소 & 포탈","Cari tempat tujuan, lihat rute portalnya langkah demi langkah dari desa awal.":"목적지를 찾고 시작 마을부터 포탈 경로를 단계별로 확인하세요.",
+"Semua senjata & gear tiap job langsung tampil dengan stat +0 s/d +15, tanpa form.":"각 직업의 모든 무기 & 장비를 +0~+15 스탯으로 바로 표시, 입력 폼 없음.",
+"Hitung spawn boss, sirine pemadam 2 menit sebelum spawn, data respawn + lokasi.":"보스 스폰 타이머, 스폰 2분 전 사이렌, 리스폰 + 위치 데이터.",
+"Event terbaru TWOM: cara mengikuti, hadiah & tukar item event, plus status redeem code / coupon terbaru.":"최신 TWOM 이벤트: 참여 방법, 보상 & 이벤트 아이템 교환, 최신 쿠폰 상태.",
+"Kembali ke Utama":"메인으로 돌아가기","Menu Crafting":"제작 메뉴",
+"Semua resep dan bahannya sudah ada di sini, tidak perlu buka situs lain. Cari nama item atau bahan, lalu saring per kategori dari sepatu sampai senjata.":"모든 레시피와 재료가 여기에 있습니다. 아이템이나 재료로 검색하고 신발부터 무기까지 카테고리로 거르세요.",
+"Menu Quest":"퀘스트 메뉴",
+"Semua quest dari Fandom TWOM, langkah demi langkah berbahasa Indonesia. Nama NPC, item, dan tempat tetap nama aslinya biar gampang dicari di game. Klik quest untuk membuka langkahnya.":"TWOM 팬덤의 모든 퀘스트를 단계별로. NPC, 아이템, 장소 이름은 게임에서 찾기 쉽도록 원본 그대로입니다. 퀘스트를 눌러 단계를 여세요.",
+"Tempat, Portal & Cara Pergi":"장소, 포탈 & 가는 방법","Lokasi awalmu selalu di":"시작 위치는 항상",
+". Pilih faksimu, cari tempat tujuan, klik":"입니다. 진영을 고르고 목적지를 찾아","Rute ke sini":"여기로 가는 길",
+"— rutenya dihitung lewat NPC teleport di village dan NPC di luar village, lengkap harus ke mana dan pilih menu apa.":"을 누르세요 — 마을 텔레포트 NPC와 마을 밖 NPC를 거쳐 어디로 가서 어떤 메뉴를 골라야 하는지까지 계산됩니다.",
+"Stat List — Enchant +1 s/d +15":"스탯 목록 — 강화 +1~+15",
+"Pilih job — semua senjata dan gear job itu langsung tampil dengan stat +0 sampai +15. Tanpa form, tanpa hitung manual.":"직업을 고르면 모든 무기와 장비가 +0~+15 스탯으로 바로 표시됩니다. 폼도 수동 계산도 없습니다.",
+"ℹ️ Cara Pakai Boss Timer":"ℹ️ 보스 타이머 사용법","Otomatis:":"자동:","beri":"보스 이름을","nama boss dengan benar":"정확히 입력하면",
+"untuk menetapkan timer dan mendapatkan info waktu respawn + lokasi spawn terbaru dari data resmi/komunitas —":"타이머가 설정되고 공식/커뮤니티 데이터에서 최신 리스폰 시간 + 스폰 위치를 받습니다 —",
+"tidak perlu edit waktu":"시간을 수정할 필요가 없습니다",". Cukup tekan":". 그냥",
+", next spawn dihitung otomatis dan dikunci mengikuti":"을 누르면 다음 스폰이 자동 계산되어",
+"jam perangkat & zona waktu lokasimu":"기기 시계 & 시간대에 맞춰집니다",
+"Manual:":"수동:","kamu bebas memberi nama dan waktunya sendiri. Nama":"이름과 시간을 자유롭게 정할 수 있습니다. 이름은",
+"boleh dikosongkan":"비워도 됩니다","— timer tetap jalan sesuai waktu yang kamu isi.":"— 입력한 시간대로 타이머가 작동합니다.",
+"Pilih dulu":"먼저 아래에서","atau":"또는","di bawah ini — menu isian baru muncul setelah kamu memilih.":"을 선택하세요 — 입력 메뉴는 선택한 뒤에 나타납니다.",
+"tekan":"을 눌러","untuk mengirim":"보내세요","seluruh list timer aktif":"활성 타이머 전체 목록을",
+"dalam satu link (mis. ke teman sebelum tidur). Teman yang membuka link langsung punya semua timer-nya dengan":"하나의 링크로 (예: 자기 전에 친구에게). 링크를 여는 사람은 모든 타이머를",
+"sisa waktu persis sama":"정확히 같은 남은 시간으로",", tanpa setting apa pun — tinggal diteruskan.":"받습니다. 설정 없이 그대로 전달하면 됩니다.",
+"Semua timer:":"모든 타이머:","sirine 10 detik berbunyi 2 menit sebelum spawn":"스폰 2분 전에 10초 사이렌이 울리고",
+", ada tombol":",","Sudah Standby":"준비 완료","dan timer yang mau spawn otomatis":"버튼이 있으며, 곧 스폰될 타이머는 자동으로",
+"naik ke paling atas":"맨 위로 올라갑니다",". Tombol":".","Sudah Dikill":"처치 완료",
+"di kartu timer baru muncul saat timer habis (boss sudah spawn) — tekan untuk lanjut ke spawn berikutnya.":"버튼은 타이머가 끝날 때(보스 스폰)만 카드에 나타납니다 — 눌러서 다음 스폰으로 이어가세요.",
+"Nama bebas (boleh kosong), jam kill & durasi respawn kamu isi sendiri.":"자유 이름(비워도 됨), 처치 시간 & 리스폰 시간을 직접 입력합니다.",
+"Tulis nama boss yang benar, tekan “Sudah Dikill” — respawn, lokasi & next spawn otomatis dari data boss.":"정확한 보스 이름을 쓰고 “처치 완료”를 누르세요 — 리스폰, 위치 & 다음 스폰이 보스 데이터에서 자동입니다.",
+"Peringatan otomatis 2 menit sebelum spawn • Mode Manual bebas isi sendiri, mode Otomatis cukup nama boss + tekan Sudah Dikill":"스폰 2분 전 자동 경고 • 수동 모드는 직접 입력, 자동 모드는 보스 이름 + 처치 완료만",
+"Peringatan: Boss akan segera spawn dalam 2 menit!":"경고: 보스가 2분 안에 스폰됩니다!","Tutup":"닫기",
+"Timer Manual":"수동 타이머","Nama Boss / Mini Boss (bebas, boleh dikosongkan)":"보스 / 미니보스 이름 (자유, 비워도 됨)",
+"Jam Kill (HH:MM:SS)":"처치 시간 (HH:MM:SS)","Durasi Respawn (Menit)":"리스폰 시간 (분)",
+"Mulai Hitung Spawn":"스폰 타이머 시작","Set Jam Sekarang":"현재 시간으로 설정","Tes Suara":"소리 테스트",
+"Timer Otomatis":"자동 타이머","Nama Boss (tulis dengan benar / pilih dari daftar)":"보스 이름 (정확히 입력 / 목록에서 선택)",
+"Ketik nama boss-nya — info respawn + lokasi spawn langsung tampil di sini, tanpa perlu edit waktu.":"보스 이름을 입력하면 리스폰 정보 + 스폰 위치가 바로 표시됩니다. 시간 수정 불필요.",
+"☠️ Sudah Dikill — Mulai Timer Otomatis":"☠️ 처치 완료 — 자동 타이머 시작",
+"🔗 Share Semua Timer":"🔗 모든 타이머 공유",
+"Satu link berisi seluruh list timer aktif — teman yang membuka link langsung punya semua timer-nya dengan sisa waktu yang sama, tanpa setting lagi.":"하나의 링크에 활성 타이머 전체가 들어 있습니다 — 여는 사람은 같은 남은 시간으로 모든 타이머를 받습니다. 설정 불필요.",
+"News — Event & Redeem TWOM":"뉴스 — TWOM 이벤트 & 쿠폰",
+"Berita event terbaru IMO: The World of Magic, dirangkum langsung dari tab":"IMO: The World of Magic 최신 이벤트 소식을 공식 페이지의",
+"di halaman resmi":"탭에서 직접 요약했습니다",
+"— isi halamannya dibaca penuh termasuk gambar banner-nya: event apa ini, bagaimana cara mengikutinya, apa yang didapat, dan bisa ditukar di mana.":"— 배너 이미지를 포함해 전체 내용을 읽습니다: 어떤 이벤트인지, 참여 방법, 보상, 교환 장소.",
+"Terakhir diperbarui & dicek ke sumber resmi:":"마지막 업데이트 & 공식 출처 확인:",
+"🎁 Redeem Code / Coupon Terbaru":"🎁 최신 쿠폰","🎉 Event Aktif":"🎉 진행 중 이벤트",
+"🔜 Akan Datang":"🔜 예정","📌 Notice Penting":"📌 중요 공지","🗂️ Sudah Berakhir":"🗂️ 종료됨",
+"Event apa ini":"어떤 이벤트인가요","Cara mengikuti":"참여 방법","Yang didapat":"받는 것","Ditukar / diklaim di mana":"교환 / 수령 장소",
+"📖 Deskripsi & Kegunaan":"📖 설명 & 역할","📊 Stat Rekomendasi":"📊 추천 스탯",
+"🏰 Instant Dungeon (IDB) per Tingkat":"🏰 레벨별 인스턴트 던전 (IDB)",
+"🎲 Rate sukses enchant (scroll biasa)":"🎲 강화 성공률 (일반 스크롤)",
+"— Panduan Komunitas IMO: The World of Magic":"— IMO: The World of Magic 커뮤니티 가이드",
+"Data & Artwork: Com2uS / Hive & Fandom IMO: The World of Magic • Situs fan-made untuk komunitas, tidak berafiliasi dengan Com2uS.":"데이터 & 아트워크: Com2uS / Hive & IMO: The World of Magic 팬덤 • 팬 제작 커뮤니티 사이트이며 Com2uS와 제휴하지 않았습니다.",
+"Bahasa":"언어","Semua":"전체","Senjata":"무기","Armor":"방어구","Sepatu":"신발","Topi":"모자","Sarung Tangan":"장갑","Aksesori":"액세서리","Lainnya":"기타",
+"senjata":"무기","armor":"방어구","sepatu":"신발","topi":"모자","sarung tangan":"장갑","aksesori":"액세서리","lainnya":"기타",
+"Bahan / cara buat:":"재료 / 제작법:","📍 Ke mana:":"📍 어디로:","Mulai:":"시작:","Sumber Fandom":"팬덤 출처",
+"Dari:":"출발:","Portal ke:":"포탈:","Boss:":"보스:","Monster:":"몬스터:",
+"Belum ada timer aktif. Pilih Manual atau Otomatis di atas untuk mulai menghitung.":"활성 타이머가 없습니다. 위에서 수동 또는 자동을 선택해 시작하세요.",
+"Hapus":"삭제","SPAWN SEKARANG!":"지금 스폰!","✅ Sudah Standby":"✅ 준비 완료",
+"☠️ Sudah Dikill — Lanjut Spawn Berikutnya":"☠️ 처치 완료 — 다음 스폰으로",
+"Tidak ditemukan. Coba kata kunci lain.":"찾을 수 없습니다. 다른 키워드를 시도하세요.",
+"🔍 Cari item / bahan… contoh: leather, wand, boots":"🔍 아이템 / 재료 검색… 예: leather, wand, boots",
+"🔍 Cari quest / NPC / item…":"🔍 퀘스트 / NPC / 아이템 검색…",
+"🔍 Cari tempat / monster / boss… contoh: lighthouse, devilang":"🔍 장소 / 몬스터 / 보스 검색… 예: lighthouse, devilang",
+"Contoh: DEVILANG — kosongkan juga boleh, timer sesuai isianmu":"예: DEVILANG — 비워도 되며 입력대로 타이머가 작동합니다",
+"Contoh: DEVILANG":"예: DEVILANG","Kembali ke atas":"맨 위로"
+}};
+var PATTERNS=[
+[/^(\d+) item ditemukan \(menampilkan 100 pertama, persempit pencarian\)$/,"$1 items found (showing first 100, narrow your search)","$1개 아이템 발견 (처음 100개 표시, 검색을 좁히세요)"],
+[/^(\d+) item ditemukan$/,"$1 items found","$1개 아이템 발견"],
+[/^(\d+) quest ditemukan$/,"$1 quests found","$1개 퀘스트 발견"],
+[/^(\d+) tempat ditemukan$/,"$1 places found","$1개 장소 발견"],
+[/^(\d+) langkah$/,"$1 steps","$1단계"],
+[/^🔥 Combo Rekomendasi (.+)$/,"🔥 Recommended Combo $1","🔥 추천 콤보 $1"],
+[/^🏋️ Tips Train (.+)$/,"🏋️ Training Tips $1","🏋️ 사냥 팁 $1"],
+[/^🗡️ Stat Senjata (.+) — damage tiap enchant \+0 s\/d \+15$/,"🗡️ $1 Weapon Stats — damage per enchant +0 to +15","🗡️ $1 무기 스탯 — 강화 +0~+15 데미지"],
+[/^(.+) senjata (.+)\. Angka = damage akhir \(damage dasar ditambah bonus enchant resmi Hive\)\. Geser tabel ke samping bila perlu\.$/,"$1 $2 weapons. Numbers = final damage (base damage plus official Hive enchant bonus). Scroll the table sideways if needed.","$2 무기 $1개. 숫자는 최종 데미지(기본 데미지 + 공식 Hive 강화 보너스)입니다. 필요하면 표를 옆으로 미세요."],
+[/^Kill: (.+) \(\+(.+)m\) • Spawn: (.+)$/,"Kill: $1 (+$2m) • Spawn: $3","처치: $1 (+$2분) • 스폰: $3"]
+];
+var lang=localStorage.getItem('namina_lang')||'id';
+var origText=new WeakMap(), origAttr=new WeakMap();
+function translateString(orig){
+  if(lang==='id') return orig;
+  var trimmed=orig.trim(); if(!trimmed) return orig;
+  var dict=DICT[lang]||{};
+  var out=null;
+  if(Object.prototype.hasOwnProperty.call(dict,trimmed)) out=dict[trimmed];
+  else{
+    for(var i=0;i<PATTERNS.length;i++){
+      var p=PATTERNS[i];
+      if(p[0].test(trimmed)){ out=trimmed.replace(p[0], lang==='ko'?p[2]:p[1]); break; }
+    }
+  }
+  if(out===null) return orig;
+  return orig.replace(trimmed,out);
+}
+var applying=false;
+function applyLang(){
+  if(applying) return; applying=true;
+  try{
+    var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{
+      acceptNode:function(n){
+        var p=n.parentNode; if(!p) return NodeFilter.FILTER_REJECT;
+        var tag=p.nodeName;
+        if(tag==='SCRIPT'||tag==='STYLE'||tag==='TEXTAREA') return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }});
+    var nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function(n){
+      if(!origText.has(n)) origText.set(n,n.nodeValue);
+      var target=translateString(origText.get(n));
+      if(n.nodeValue!==target) n.nodeValue=target;
+    });
+    document.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function(el){
+      ['placeholder','title','aria-label'].forEach(function(attr){
+        if(!el.hasAttribute(attr)) return;
+        var store=origAttr.get(el)||{}; 
+        if(!(attr in store)){ store[attr]=el.getAttribute(attr); origAttr.set(el,store); }
+        var target=translateString(store[attr]);
+        if(el.getAttribute(attr)!==target) el.setAttribute(attr,target);
+      });
+    });
+    document.documentElement.lang = lang==='ko'?'ko':(lang==='en'?'en':'id');
+    document.querySelectorAll('.lang-btn').forEach(function(b){
+      b.classList.toggle('active', b.dataset.lang===lang);
+      b.setAttribute('aria-pressed', b.dataset.lang===lang ? 'true' : 'false');
+    });
+  } finally { applying=false; }
+}
+window.setLang=function(l){
+  lang=l; try{localStorage.setItem('namina_lang',l);}catch(e){}
+  applyLang();
+};
+var obs=new MutationObserver(function(){ if(lang!=='id') applyLang(); });
+obs.observe(document.body,{childList:true,subtree:true,characterData:true});
+applyLang();
 })();
 </script>
 </body>
