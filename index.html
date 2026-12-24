@@ -568,7 +568,7 @@ Kalau notice resmi nanti membagikan coupon code, langsung ku-update di sini leng
         }
         score += wordBest;
       }
-      score = words.length ? score / words.length : 0;
+      score = words.length ? score / words.length + words.filter(w => qwords.some(qw => qw === w || (qw.length >= 4 && w.startsWith(qw)))).length * 15 : 0;
       if (score > bestScore) { bestScore = score; best = item; }
     }
     return bestScore >= 35 ? best : null;
@@ -694,11 +694,263 @@ Kalau notice resmi nanti membagikan coupon code, langsung ku-update di sini leng
   function expandVocab(nq){
     return nq.split(' ').map(w => ID_VOCAB[w] || w).join(' ');
   }
+  // ===== KOINA 2.0: leveling bertahap, database terhubung, event terstruktur, konteks =====
+  Object.assign(ID_VOCAB, {
+    laba:'spider', membuat:'crafting', membikin:'crafting', menjatuhkan:'drop', dijatuhkan:'drop', jatuhnya:'drop', sutra:'silk', tulang:'bone', kulit:'leather', kayu:'wood', besi:'iron',
+    emas:'gold', perak:'silver', kristal:'crystal', batu:'stone', kain:'cloth', benang:'thread',
+    reward:'reward', hadiahnya:'reward', dropnya:'drop', npcnya:'npc', bahannya:'bahan',
+    tukarnya:'tukar', lokasinya:'lokasi', syaratnya:'syarat', ikut:'ikut', mengikuti:'ikut',
+    menukar:'tukar', ditukar:'tukar', penukaran:'tukar', membutuhkan:'butuh', perlu:'butuh',
+    lanjutan:'lanjut', berikutnya:'lanjut', selanjutnya:'lanjut'
+  });
+  const cleanLoc = s => String(s||'').replace(/<br\s*\/?>/gi,' ').replace(/\[\[File:[^\]]*/g,'').replace(/\s+/g,' ').trim();
+  let levelingStage = null;
+
+  const EVENTS2 = [
+    {name:'HUNTING GROUND: PRESEASON OPEN!', status:'aktif', period:'24 Des 2026 – 21 Jan 2027',
+     cara:'Ikut mode Hunting Ground dari dalam game selama preseason dibuka.',
+     syarat:'Belum tersedia di database Koina (cek notice resmi di dalam game).',
+     lokasi:'Belum tersedia di database Koina.', npc:'Belum tersedia di database Koina.',
+     drop:'Belum tersedia di database Koina — Koina tidak mengarang drop event.',
+     tukar:'Belum tersedia di database Koina.', hadiah:'Reward preseason (rincian hadiah belum tersedia di database Koina).'},
+    {name:'Way of Holiday Check In', status:'aktif', period:'21 Des 2026 – 9 Jan 2027',
+     cara:'Login tiap hari dan klaim check-in di dalam game, jangan sampai bolong.',
+     syarat:'Login harian selama periode event.', lokasi:'Di dalam game (menu check-in event).',
+     npc:'Tidak perlu NPC khusus menurut data yang tertanam.',
+     drop:'Tidak ada drop monster untuk event check-in ini menurut data tertanam.',
+     tukar:'Hadiah diklaim langsung, bukan ditukar.', hadiah:'Hadiah check-in harian (rincian per hari belum tersedia di database Koina).'},
+    {name:'Way of Adventure Check In', status:'aktif', period:'31 Des 2026 – 30 Jan 2027',
+     cara:'Login tiap hari mulai 31 Des 2026 dan klaim check-in di dalam game.',
+     syarat:'Login harian selama periode event.', lokasi:'Di dalam game (menu check-in event).',
+     npc:'Tidak perlu NPC khusus menurut data yang tertanam.',
+     drop:'Tidak ada drop monster untuk event check-in ini menurut data tertanam.',
+     tukar:'Hadiah diklaim langsung, bukan ditukar.', hadiah:'Hadiah check-in harian (rincian per hari belum tersedia di database Koina).'},
+    {name:'FREE Web Shop Weekly Gift', status:'aktif', period:'Tiap minggu (reset mingguan)',
+     cara:'Buka imo-shop.com2us.com, login akunmu, klaim Weekly Gift gratisnya.',
+     syarat:'Akun TWOM; klaim ulang tiap reset mingguan.', lokasi:'Web shop resmi imo-shop.com2us.com.',
+     npc:'Tidak ada NPC — lewat web shop.', drop:'Tidak ada drop monster.',
+     tukar:'Diklaim langsung di web shop.', hadiah:'Weekly Gift gratis (isi persisnya mengikuti web shop saat klaim).'},
+    {name:'Find the Missing Pose / Weapon of Fantasy / Horizon of Experience / Hot Time ATK+EXP 10%',
+     status:'lama', period:'Sudah berakhir 9 Des 2026',
+     cara:'Event lama — sudah tidak bisa diikuti.', syarat:'—', lokasi:'—', npc:'—', drop:'—', tukar:'—',
+     hadiah:'Event sudah berakhir; hadiahnya tidak lagi bisa diklaim menurut data tertanam.'}
+  ];
+  function eventAnswer(aspect){
+    const aktif = EVENTS2.filter(e => e.status === 'aktif');
+    const lama = EVENTS2.filter(e => e.status === 'lama');
+    lastTopic = {kind:'event', name:'event aktif'};
+    if (aspect === 'lama')
+      return '🗂️ Event lama (sudah berakhir, jangan dianggap masih jalan):\n' +
+        lama.map(e => `• ${e.name} — ${e.period}`).join('\n');
+    const field = {cara:'cara', syarat:'syarat', lokasi:'lokasi', npc:'npc', drop:'drop', tukar:'tukar', hadiah:'hadiah'}[aspect];
+    if (field) {
+      const label = {cara:'Cara ikut', syarat:'Syarat', lokasi:'Lokasi', npc:'NPC', drop:'Drop', tukar:'Tukar/klaim', hadiah:'Hadiah'}[aspect];
+      return `🎉 ${label} event aktif:\n` + aktif.map(e => `• ${e.name} (${e.period})\n  ${e[field]}`).join('\n') +
+        '\n\nSumber: brand page & notice resmi TWOM, dicek 24 Des 2026. Yang kutulis "belum tersedia" memang belum ada di databaseku — aku tidak mengarang.';
+    }
+    return EVENT_INFO + '\n\nTanya lanjutannya bisa: "cara ikut event", "drop event apa", "hadiah event apa", "tukar item event di mana", atau "event lama apa saja".';
+  }
+
+  function levelingAnswer(stage){
+    levelingStage = stage;
+    lastTopic = {kind:'leveling', name:'leveling ' + stage};
+    const lo = [1,10,20,30,40][stage], hi = lo + 9;
+    const seen = new Set(), mons = [];
+    if (typeof DATA !== 'undefined') {
+      for (const m of DATA.maps) {
+        if (/village|castle|palace/i.test(m.n)) continue;
+        for (const mon of (m.monsters||[])) {
+          const lv = parseInt(mon.lv);
+          if (!lv || lv < lo || lv > hi + 2) continue;
+          if (/boss/i.test(mon.note||'')) continue;
+          if (typeof NPC_INDEX !== 'undefined' && NPC_INDEX[mon.n]) continue;
+          const key = mon.n + '|' + m.n;
+          if (seen.has(key)) continue;
+          seen.add(key); mons.push({n:mon.n, lv, map:m.n});
+        }
+      }
+    }
+    mons.sort((a,b) => a.lv - b.lv);
+    const picks = [];
+    for (let i = 0; i < mons.length && picks.length < 6; i += Math.max(1, Math.floor(mons.length/6))) picks.push(mons[i]);
+    const gear = (typeof DATA !== 'undefined' ? DATA.gear : [])
+      .filter(g => { const lv = parseInt(g.lv); return lv >= lo && lv <= hi && (g.dmg || g.armor); })
+      .sort((a,b) => parseInt(b.lv) - parseInt(a.lv)).slice(0, 4);
+    const quests = stage === 0
+      ? ['Call of the Kingdom / Call of the Empire (quest perkenalan faksi)', 'A Day in Woody Weedy/Wordy (quest village awal)']
+      : [];
+    let out = `📈 Panduan leveling level ${lo}–${stage === 0 ? 10 : Math.min(50, lo + 10)}:\n`;
+    out += picks.length
+      ? `🎯 Monster rekomendasi (dari database map):\n` + picks.map(m => `• ${m.n} (Lv ${m.lv}) — ${m.map}`).join('\n') + '\n'
+      : '🎯 Monster rekomendasi: belum tersedia di database untuk rentang ini.\n';
+    if (quests.length) out += `📜 Quest: ${quests.join('; ')}. Urutan step-by-step ada di menu Quest.\n`;
+    else out += `📜 Quest: kerjakan quest utama yang terbuka di levelmu; daftar lengkap step-by-step ada di menu Quest.\n`;
+    if (gear.length) out += `⚔️ Equipment contoh di rentang ini: ` + gear.map(g => `${g.n} (Lv ${g.lv})`).join(', ') + `. Tabel stat per job ada di menu Stat List.\n`;
+    out += `💡 Tips: farming monster 2–5 level di atas levelmu, party biar cepat, jangan lewatkan check-in event & Weekly Gift gratis, enchant senjata sampai +6 (100% sukses), dan simpan bahan drop untuk crafting (cek menu Crafting sebelum jual).`;
+    if (stage < 4) out += `\n\nMau lanjut panduan level ${lo+10}–${Math.min(50, lo+20)}? Balas "lanjut".`;
+    else out += `\n\nIni tahap terakhir panduan 1–50. Di atas 50 fokus boss hunt (menu Boss Timer), enchant lanjutan, dan event yang sedang jalan.`;
+    return out;
+  }
+
+  // Database terhubung: bahan -> drop, quest, resep, NPC
+  function materialAnswer(phrase){
+    if (typeof DATA === 'undefined' || !phrase) return null;
+    const p = norm(phrase);
+    if (p.length < 3) return null;
+    const exactItem = DATA.crafting.find(i => norm(i.n) === p);
+    const recipes = DATA.crafting.filter(i => norm(i.n) !== p && norm(i.mat).includes(p)).slice(0, 6);
+    const quests = [];
+    for (const q of DATA.quests)
+      for (const s of q.steps)
+        if (norm(s.o).includes(p) || norm(s.n).includes(p)) { quests.push({q:q.n, step:s.n, o:s.o, r:s.r}); break; }
+    if (!exactItem && !recipes.length && !quests.length) return null;
+    lastTopic = {kind:'material', name: exactItem ? exactItem.n : phrase};
+    let out = `🧩 ${exactItem ? exactItem.n : phrase}\n`;
+    if (exactItem) {
+      out += `📦 Cara dapat: ${exactItem.mat || 'belum tersedia di database'}\n`;
+      if (exactItem.where && exactItem.where.length) out += `📍 Terkait: ${exactItem.where.join('; ')}\n`;
+    } else {
+      out += `📦 Cara dapat: nama bahan ini muncul sebagai bahan di resep/quest di bawah; monster drop persisnya belum tercatat sebagai item tersendiri di databaseku.\n`;
+      // monster yang namanya berhubungan (mis. Spider Silk -> spider)
+      const head = p.split(' ')[0];
+      const spots = [];
+      for (const m of DATA.maps) for (const mon of (m.monsters||[]))
+        if (norm(mon.n).split(' ').includes(head) && !/boss/i.test(mon.note||'')) spots.push(`• ${mon.n} (Lv ${mon.lv}) — ${m.n}`);
+      if (spots.length) out += `🎯 Monster terkait namanya (cek drop-nya di game):\n` + [...new Set(spots)].slice(0,5).join('\n') + '\n';
+    }
+    if (recipes.length) out += `🔨 Dipakai di resep: ` + recipes.map(i => i.n).join(', ') + '\n';
+    if (quests.length) out += `📜 Quest yang membutuhkan:\n` + quests.slice(0,5).map(x => `• ${x.q} — ${x.step}: ${x.o}${x.r ? ' (reward: ' + x.r + ')' : ''}`).join('\n') + '\n';
+    const npcs = [...new Set(recipes.flatMap(i => (i.where||[]).filter(w => w.startsWith('NPC'))))].slice(0,3);
+    if (npcs.length) out += `🧑 NPC terkait: ${npcs.join('; ')}`;
+    return out.trim();
+  }
+  function questMaterialAnswer(phrase){
+    if (typeof DATA === 'undefined') return null;
+    const p = norm(phrase);
+    const hits = [];
+    for (const q of DATA.quests)
+      for (const s of q.steps)
+        if (norm(s.o).includes(p) || norm(s.n).includes(p)) hits.push({q, s});
+    if (!hits.length)
+      return `📜 Di database quest-ku tidak ada quest yang menyebut "${phrase}". Mungkin namanya beda — coba nama item lengkapnya, atau cek menu Quest.`;
+    lastTopic = {kind:'quest', name:hits[0].q.n};
+    return `📜 Quest yang membutuhkan ${phrase}:\n` + hits.slice(0,6).map(({q,s}) =>
+      `• ${q.n} — langkah "${s.n}": ${s.o}${s.r ? '\n  🎁 Reward langkah ini: ' + s.r : ''}`).join('\n') +
+      `\n\nLangkah lengkapnya ada di menu Quest. Tanya "lokasi NPC quest" kalau mau tahu NPC-nya di mana.`;
+  }
+  function questNpcAnswer(){
+    if (typeof DATA === 'undefined' || !lastTopic || lastTopic.kind !== 'quest') return null;
+    const q = DATA.quests.find(x => x.n === lastTopic.name);
+    if (!q) return null;
+    const stepNpcs = [...new Set(q.steps.map(s => (s.n||'').split('—')[0].trim()).filter(n => NPC_INDEX[n]))];
+    const names = stepNpcs.length ? stepNpcs.slice(0,5) : Object.keys(NPC_INDEX).filter(n => {
+      const nn = norm(n).replace(/ npc$/,'');
+      const has = t => (' '+norm(t)+' ').includes(' '+nn+' ');
+      return nn.length >= 3 && (has(q.start) || q.steps.some(s => has(s.o) || has(s.n)));
+    }).slice(0, 5);
+    if (!names.length) return `🧑 NPC quest "${q.n}": belum tersedia di database NPC-ku. Mulai quest-nya: ${q.start || '-'}`;
+    return `🧑 NPC terkait quest "${q.n}":\n` + names.map(n => `• ${n} — ${cleanLoc(NPC_INDEX[n])}`).join('\n') +
+      `\nMulai quest: ${q.start || '-'}`;
+  }
   function answerKooii(q){
     const nq = correctTypos(expandVocab(expandSynonyms(norm(q))));
     const rawq = norm(q);
     if (/^(halo|hai|hello|hei|pagi|siang|sore|malam)( koina| kooii)?$/.test(rawq))
       return 'Halo juga! 🎧 Mau tanya apa soal TWOM? Event, redeem code, boss, crafting, quest — gas aja.';
+    // ===== KOINA 2.0 routing =====
+    // Pilihan bernomor didahulukan
+    if (pendingChoices && /^\d{1,2}$/.test(rawq)) {
+      const num = parseInt(rawq, 10);
+      if (num >= 1 && num <= pendingChoices.length) {
+        const chosen = pendingChoices[num-1];
+        pendingChoices = null;
+        return answerKooii(chosen.query);
+      }
+    }
+    // Leveling bertahap 1-50 + "lanjut"
+    if (/^(lanjut|lanjutkan|terus|next|ya|iya|boleh|gas)$/.test(rawq) && levelingStage !== null && levelingStage < 4)
+      return levelingAnswer(levelingStage + 1);
+    if (/(leveling|naik level|level up)/.test(nq) || (/\blevel\b/.test(nq) && /(cara|panduan|dari|level \d)/.test(nq))) {
+      const range = rawq.match(/(\d{1,2})\s*(?:-|sampai|ke|to| )\s*(\d{1,2})/);
+      const single = rawq.match(/level (\d{1,2})/);
+      if (range) return levelingAnswer(Math.min(4, Math.floor((parseInt(range[2]) - 1) / 10)));
+      if (single) return levelingAnswer(Math.min(4, Math.floor((parseInt(single[1]) - 1) / 10)));
+      if (/(dari awal|level 1|pemula|baru)/.test(nq)) return levelingAnswer(0);
+      // leveling umum tanpa angka: jatuh ke jawaban leveling lama di bawah
+    }
+    // Event terstruktur
+    if (/\bevent\b/.test(nq)) {
+      if (/(lama|dulu|sudah lewat|berakhir|kemarin)/.test(nq)) return eventAnswer('lama');
+      if (/(drop|jatuh)/.test(rawq)) return eventAnswer('drop');
+      if (/(hadiah|reward|dapat apa)/.test(rawq)) return eventAnswer('hadiah');
+      if (/(tukar|redeem|klaim)/.test(rawq)) return eventAnswer('tukar');
+      if (/(syarat|perlu apa|butuh apa)/.test(nq)) return eventAnswer('syarat');
+      if (/(lokasi|di mana|dimana|npc)/.test(nq)) return eventAnswer('lokasi');
+      if (/(cara|ikut|join|mulai|selesai|menyelesaikan)/.test(nq)) return eventAnswer('cara');
+      return eventAnswer(null);
+    }
+    // Quest yang membutuhkan bahan X
+    const questNeed = rawq.match(/quest (?:yang )?(?:butuh|membutuhkan|perlu|pakai|menggunakan) (.+)/) ||
+                      nq.match(/quest (?:yang )?butuh (.+)/);
+    if (questNeed) {
+      const ans = questMaterialAnswer(questNeed[1].replace(/\?/g,'').trim());
+      if (ans) return ans;
+    }
+    if (/(npc.*quest|quest.*npc|npcnya siapa)/.test(nq) && /(lokasi|di mana|dimana|siapa|memberikan)/.test(nq) && lastTopic && lastTopic.kind === 'quest') {
+      const ans = questNpcAnswer();
+      if (ans) return ans;
+    }
+    // Follow-up konteks: dropnya / npcnya / rewardnya / bahannya / tukarnya
+    if (lastTopic && rawq.split(' ').length <= 7 &&
+        /(drop|npc|reward|hadiah|bahan|tukar|lokasi|dapat|dari mana|siapa|monster)/.test(nq) &&
+        !/(event|boss|quest yang)/.test(nq)) {
+      if (lastTopic.kind === 'crafting' && typeof DATA !== 'undefined') {
+        const item = DATA.crafting.find(i => i.n === lastTopic.name);
+        if (item) {
+          if (/(npc|tukar|siapa)/.test(nq))
+            return `🧑 NPC untuk ${item.n}: ${(item.where||[]).filter(w => w.startsWith('NPC')).join('; ') || 'belum tersedia di database'}\n📦 Cara dapat: ${item.mat || '-'}`;
+          if (/(drop|dapat|dari mana|bahan|lokasi)/.test(nq)) {
+            let out = `🎁 Bahan ${item.n}: ${item.mat || '-'}\n`;
+            if (item.where && item.where.length) out += `📍 ${item.where.join('; ')}\n`;
+            // rincian tiap bahan yang dikenal database
+            const mats = DATA.crafting.filter(i => i.n !== item.n && norm(item.mat).includes(norm(i.n)));
+            for (const m of mats.slice(0,3))
+              out += `🧩 ${m.n}: ${m.mat || '-'}${m.where && m.where.length ? ' — ' + m.where.join('; ') : ''}\n`;
+            return out.trim();
+          }
+          if (/(reward|hadiah)/.test(nq))
+            return `🎁 ${item.n} adalah item crafting, bukan quest — tidak ada reward quest-nya. Hasilnya item itu sendiri (Lv ${item.lv || '-'}, ${item.cls || 'All'}).`;
+        }
+      }
+      if (lastTopic.kind === 'material' && /(quest|resep|npc|drop|lokasi)/.test(nq)) {
+        const ans = materialAnswer(lastTopic.name);
+        if (ans) return ans;
+      }
+      if (lastTopic.kind === 'quest' && /(reward|hadiah)/.test(nq) && typeof DATA !== 'undefined') {
+        const q = DATA.quests.find(x => x.n === lastTopic.name);
+        if (q) {
+          const rewards = q.steps.filter(s => s.r).slice(0, 6);
+          return `🎁 Reward quest "${q.n}":\n` + (rewards.length
+            ? rewards.map(s => `• ${s.n}: ${s.r}`).join('\n')
+            : 'belum tersedia di database');
+        }
+      }
+      if (lastTopic.kind === 'event' && /(drop|hadiah|reward|tukar|npc|lokasi|syarat)/.test(nq)) {
+        if (/(drop)/.test(nq)) return eventAnswer('drop');
+        if (/(hadiah|reward)/.test(nq)) return eventAnswer('hadiah');
+        if (/(tukar)/.test(nq)) return eventAnswer('tukar');
+        if (/(npc|lokasi)/.test(nq)) return eventAnswer('lokasi');
+        if (/(syarat)/.test(nq)) return eventAnswer('syarat');
+      }
+    }
+    // Bahan terhubung: "X drop dari mana / dimana dapat X / X buat apa"
+    const matQ = rawq.match(/(?:di ?mana (?:dapat|mendapatkan|nyari|cari)|drop dari mana|dapat dari mana|buat apa|untuk apa|dipakai buat apa) (.+)/) ||
+                 rawq.match(/(.+) (?:drop dari mana|dapat dari mana|buat apa|untuk apa)$/);
+    if (matQ) {
+      const phrase = matQ[1].replace(/\?/g,'').trim();
+      const ans = materialAnswer(phrase);
+      if (ans) return ans;
+    }
     // Intent spesifik didahulukan sebelum profit/event yang kata kuncinya lebar
     if (/(leveling|grinding|naik level|exp)/.test(nq) && !/(profit|gold|cuan|jual)/.test(nq))
       return `📈 Leveling TWOM:\n• Kerjakan quest utama dulu — EXP quest paling stabil di awal, urutannya ada di menu Quest.\n• Farming monster 2–5 level di atas levelmu: EXP lebih besar, tapi jangan sampai sering mati.\n• Party dengan job lain mempercepat kill dan aman buat map ramai.\n• Manfaatkan Hot Time/event EXP kalau sedang jalan, dan check-in event buat bonus.\n• Sebut levelmu (mis. "leveling 20-30") atau nama map-nya, nanti kusebutkan monster + levelnya di sana.`;
@@ -776,7 +1028,7 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
       return `⚔️ Job TWOM:\n• Warrior — tanky, HP & defense besar, aman buat pemula dan nahan boss.\n• Ranger — jarak jauh, damage stabil, enak farming & boss dari jauh.\n• Breaker — burst damage besar, kill cepat tapi lebih rapuh.\n• Magician — damage area, enak lawan gerombolan monster.\n\nBuat mabar boss: Warrior nahan di depan + Ranger/Magician damage dari belakang itu kombo paling aman. Solo pemula: Warrior atau Ranger.\nStat senjata & gear tiap job ada di menu Stat List.`;
     // Crafting
     if (typeof DATA !== 'undefined') {
-      const item = findIn(DATA.crafting, q, i => i.n);
+      const item = findIn(DATA.crafting, nq, i => i.n);
       const craftIntent = /(craft|buat|bikin|bahan|resep|dapat|drop)/.test(nq) && !/\bboss\b/.test(nq);
       if (craftIntent && (!item || !(' '+nq+' ').includes(' '+norm(item.n)+' '))) {
         const cands = candidates(DATA.crafting, nq, i => i.n, 5);
@@ -792,6 +1044,7 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
       }
       const quest = findIn(DATA.quests, q, i => i.n);
       if (quest && /(quest|misi|langkah|step)/.test(nq)) {
+        lastTopic = {kind:'quest', name:quest.n};
         const first = quest.steps.slice(0, 3).map((s, i) => `${i + 1}. ${s.o}`).join('\n');
         return `📜 Quest "${quest.n}" — ${quest.steps.length} langkah.\nMulai: ${quest.start || '-'}\n${first}\n\nLangkah lengkapnya berbahasa Indonesia ada di menu Quest.`;
       }
@@ -1611,6 +1864,14 @@ renderCraft();renderQuest();renderMaps();
   renderTimers();
   setInterval(renderTimers, 500);
 
+</script>
+
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
