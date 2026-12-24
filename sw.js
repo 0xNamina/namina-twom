@@ -1,5 +1,5 @@
 // Namina Twom — Service Worker offline (cache-first untuk halaman utama)
-const CACHE = 'namina-twom-v7';
+const CACHE = 'namina-twom-v8';
 const ASSETS = ['./', './index.html'];
 self.addEventListener('install', event => {
   event.waitUntil(
