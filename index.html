@@ -2215,6 +2215,9 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     document.getElementById('bossName').placeholder = mode === 'killdb'
       ? 'Contoh: DEVILANG — respawn diambil dari database'
       : 'Contoh: DEVILANG — kosongkan juga boleh, timer sesuai isianmu';
+    // Default = timer Manual sebelum 3 mode, persis: tanpa autocomplete nama
+    if (mode === 'default') document.getElementById('bossName').removeAttribute('list');
+    else document.getElementById('bossName').setAttribute('list', 'manualBossNameList');
     updateManualSmartSummary();
   }
   function computeManualSmart() {
