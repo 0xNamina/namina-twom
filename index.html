@@ -731,6 +731,9 @@ Prinsipnya: yang gratis jangan langsung dijual di hari pertama — harga paling 
       const again = answerKooii(lastTopic.name + ' ' + nq);
       if (again && !again.startsWith('Maaf')) return again;
     }
+
+    if (/(party|mabar|job|class|kelas|build|skill|warrior|ranger|breaker|magician)/.test(nq) && /(bagus|terbaik|pilih|build|skill|main|job|class|enak|party|mabar)/.test(nq) && !/(respawn|spawn|lokasi|di mana)/.test(nq))
+      return `⚔️ Job TWOM:\n• Warrior — tanky, HP & defense besar, aman buat pemula dan nahan boss.\n• Ranger — jarak jauh, damage stabil, enak farming & boss dari jauh.\n• Breaker — burst damage besar, kill cepat tapi lebih rapuh.\n• Magician — damage area, enak lawan gerombolan monster.\n\nBuat mabar boss: Warrior nahan di depan + Ranger/Magician damage dari belakang itu kombo paling aman. Solo pemula: Warrior atau Ranger.\nStat senjata & gear tiap job ada di menu Stat List.`;
     // Crafting
     if (typeof DATA !== 'undefined') {
       const item = findIn(DATA.crafting, q, i => i.n);
