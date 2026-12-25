@@ -1440,7 +1440,7 @@ footer{text-align:center}
 <li>Pilih dulu <b>Manual</b> atau <b>Otomatis</b> di bawah ini — menu isian baru muncul setelah kamu memilih.</li>
 <li><b>Share:</b> tekan <b>“Share Semua Timer”</b> untuk mengirim <b>seluruh list timer aktif</b> dalam satu link (mis. ke teman sebelum tidur). Teman yang membuka link langsung punya semua timer-nya dengan <b>sisa waktu persis sama</b>, tanpa setting apa pun — tinggal diteruskan.</li>
 <li><b>Notifikasi:</b> tekan <b>“Aktifkan Notifikasi”</b> dan izinkan, supaya <b>2 menit sebelum spawn</b> notifikasi boss muncul dan berbunyi di HP walau kamu sedang di aplikasi lain (mis. scroll TikTok). Suaranya mengikuti suara notifikasi HP; sirine kencang tetap bunyi di halaman ini. Halaman timer jangan ditutup.</li>
-<li>Semua timer: <b>sirine 10 detik berbunyi 2 menit sebelum spawn</b>, ada tombol <b>Sudah Standby</b>, dan timer yang mau spawn otomatis <b>naik ke paling atas</b>. Tombol <b>Sudah Dikill</b> di kartu timer muncul saat timer habis (boss sudah spawn) — tekan untuk lanjut ke spawn berikutnya. Kalau boss ternyata spawn &amp; dikill <b>sebelum timer habis</b>, tekan <b>Sudah Dikill Lebih Awal</b> di kartunya supaya timer langsung lanjut ke spawn berikutnya dan tidak keliru.</li>
+<li>Semua timer: <b>sirine 10 detik berbunyi 2 menit sebelum spawn</b>, selama sirine berbunyi ada tombol <b>Sudah Standby</b> untuk mematikannya (tombolnya hilang sendiri begitu sirine selesai), dan timer yang mau spawn otomatis <b>naik ke paling atas</b>. Tombol <b>Sudah Dikill</b> di kartu timer muncul saat timer habis (boss sudah spawn) — tekan untuk lanjut ke spawn berikutnya. Kalau boss ternyata spawn &amp; dikill <b>sebelum timer habis</b>, tekan <b>Sudah Dikill Lebih Awal</b> di kartunya supaya timer langsung lanjut ke spawn berikutnya dan tidak keliru.</li>
 </ol>
 </div>
 <div class="boss-mode-row">
@@ -2009,7 +2009,14 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   // Sirine pemadam kebakaran (yelp cepat) — KENCANG BANGET.
   // Dua osilator detuned + kompresor supaya volume maksimal tanpa pecah.
   let activeSiren = null;
+  // Tombol Sudah Standby hanya tampil selama sirine timer itu berbunyi:
+  // catat timer pemilik sirine + kapan sirine selesai (di memori saja,
+  // tidak disimpan — halaman dimuat ulang = sirine tidak bunyi = tombol hilang).
+  let sirenTimerId = null;
+  let sirenEndsAt = 0;
   function stopSiren() {
+    sirenTimerId = null;
+    sirenEndsAt = 0;
     if (!activeSiren) return;
     try {
       const now = audioCtx.currentTime;
@@ -2023,7 +2030,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     const btn = document.getElementById('sirenStopBtn');
     if (btn) btn.style.display = 'none';
   }
-  function playFireSiren(durationSec = 10) {
+  function playFireSiren(durationSec = 10, timerId = null) {
     try {
       initAudio();
       const now = audioCtx.currentTime;
@@ -2050,7 +2057,9 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
         }
       };
 
-      stopSiren();
+      stopSiren(); // matikan sirine lama dulu (sekalian membersihkan statusnya)
+      sirenTimerId = timerId;
+      sirenEndsAt = Date.now() + durationSec * 1000;
       const oscs = [];
       [['sawtooth', 0, 0.55], ['square', 8, 0.45], ['sawtooth', -8, 0.4]].forEach(([type, detune, vol]) => {
         const osc = audioCtx.createOscillator();
@@ -2067,8 +2076,9 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
       activeSiren = { master, oscs };
       const btn = document.getElementById('sirenStopBtn');
       if (btn) btn.style.display = '';
-      setTimeout(() => { if (activeSiren && activeSiren.master === master) stopSiren(); },
-        durationSec * 1000 + 200);
+      setTimeout(() => {
+        if (activeSiren && activeSiren.master === master) { stopSiren(); renderTimers(); }
+      }, durationSec * 1000 + 200);
 
       // Getar perangkat (HP) ikut bergetar pola sirine bila didukung
       if (navigator.vibrate) {
@@ -2077,6 +2087,9 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
         navigator.vibrate(pattern);
       }
     } catch (e) {
+      // Sirine gagal bunyi = tidak ada sirine = tombol Sudah Standby tidak tampil.
+      sirenTimerId = null;
+      sirenEndsAt = 0;
       console.error(e);
     }
   }
@@ -2731,7 +2744,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
         if (!t.warned) {
           t.warned = true;
           changed = true;
-          playFireSiren(10); // 🚨 sirine pemadam kebakaran 10 detik, kencang banget
+          playFireSiren(10, t.id); // 🚨 sirine pemadam kebakaran 10 detik, kencang banget
           notifyBossWarning(t, remaining); // notifikasi HP: bunyi/terlihat walau di aplikasi lain
           showBanner(`🚨 SIAP-SIAP! ${t.name} akan spawn dalam 2 menit (${t.spawnTimeStr})!`);
         }
@@ -2749,7 +2762,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
           <div class="countdown-box">
             <div class="countdown">${formatCountdown(remaining)}</div>
             ${remaining <= 0 ? `<button type="button" class="btn-killed btn-standby-twom" onclick="killedNow(${t.id})"><span class="standby-crest">☠️</span>Sudah Dikill — Lanjut Spawn Berikutnya</button>` : `<button type="button" class="btn-killed-early btn-standby-twom" onclick="killedNow(${t.id}, true)"><span class="standby-crest">⏩</span>Sudah Dikill Lebih Awal</button>`}
-            ${remaining > 0 && remaining <= 120000 && !t.acknowledged ? `<button type="button" class="btn-standby btn-standby-twom" onclick="acknowledgeSiren(${t.id})"><span class="standby-crest">✦</span>Sudah Standby</button>` : ''}
+            ${remaining > 0 && !t.acknowledged && sirenTimerId === t.id && now < sirenEndsAt ? `<button type="button" class="btn-standby btn-standby-twom" onclick="acknowledgeSiren(${t.id})"><span class="standby-crest">✦</span>Sudah Standby</button>` : ''}
             <button class="btn-delete" onclick="deleteTimer(${t.id})">Hapus</button>
           </div>
           ${fandomInfoHtml(t)}
