@@ -717,8 +717,9 @@ button:active { transform: scale(0.98); }
    di kiri atas, info Kill/Spawn di bawahnya; countdown di kanan atas
    sejajar nama boss, berdampingan dengan tombol Hapus / Sudah Standby /
    Sudah Dikill / Sudah Dikill Lebih Awal. Tanpa kotak panel terpisah.
-   Mobile sempit: countdown tetap kanan atas sejajar nama, tombol
-   bertumpuk rapi di bawahnya lebar penuh. */
+   Mobile sempit (Dani 25 Des 2026 20:04 WIB): countdown di KIRI,
+   di atas tombol Sudah Dikill Lebih Awal; tombol bertumpuk rapi
+   di bawahnya lebar penuh. Desktop tidak berubah. */
 .timer-list .timer-item { align-items: flex-start; }
 .timer-item .boss-info { flex: 1 1 240px; min-width: 0; }
 .timer-item .countdown-box {
@@ -735,13 +736,13 @@ button:active { transform: scale(0.98); }
 .countdown-box .btn-killed, .countdown-box .btn-killed-early, .countdown-box .btn-standby { flex: 0 1 auto; max-width: 100%; min-height: 44px; box-sizing: border-box; text-align: center; }
 .countdown-box .btn-delete { min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 860px) {
-  .timer-list .timer-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 10px; align-items: start; }
-  .timer-item .boss-info { grid-column: 1; grid-row: 1; }
+  .timer-list .timer-item { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 10px; row-gap: 10px; align-items: start; }
+  .timer-item .boss-info { grid-column: 1 / -1; grid-row: 1; }
   .timer-item .countdown-box { display: contents; }
-  .countdown-main { grid-column: 2; grid-row: 1; text-align: right; padding-top: 4px; }
+  .countdown-main { grid-column: 1; grid-row: 2; text-align: left; justify-self: start; padding-top: 0; }
   .countdown-box .countdown { font-size: 1.45rem; }
   .spawned .countdown-box .countdown { font-size: 1.05rem; white-space: normal; }
-  .timer-actions { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .timer-actions { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .countdown-box .btn-killed, .countdown-box .btn-killed-early { grid-column: 1 / -1; width: 100%; }
   .countdown-box .btn-standby { grid-column: 1; width: 100%; min-width: 0; }
   .countdown-box .btn-delete { grid-column: 2; width: 100%; min-width: 0; margin-left: 0; }
