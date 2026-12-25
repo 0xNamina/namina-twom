@@ -713,18 +713,23 @@ button:active { transform: scale(0.98); }
 .btn-secondary { background: #2c2438; color: #f8fafc; border: 1px solid #524666; flex: 1; }
 /* Tombol Sudah Dikill & Sudah Dikill Lebih Awal: tema + ukuran persis
    Sudah Standby (.btn-standby-twom), hanya ikon crest-nya yang beda. */
-/* Posisi tombol timer rapi & konsisten antar kartu/mode: baris countdown
-   lebar penuh sejajar kartu, tombol kill seukuran Sudah Standby tepat
-   setelah countdown, Hapus selalu di ujung kanan. */
-.timer-item .countdown-box { flex-basis: 100%; width: 100%; box-sizing: border-box; justify-content: flex-start; }
-.countdown-box .countdown { min-width: 190px; text-align: right; }
-.countdown-box .btn-killed, .countdown-box .btn-killed-early { flex: 0 1 auto; max-width: 100%; text-align: center; }
-.countdown-box .btn-delete { margin-left: auto; }
-@media (max-width: 680px) {
-  .countdown-box .countdown { flex-basis: 100%; min-width: 0; text-align: left; }
-  .countdown-box .btn-killed, .countdown-box .btn-killed-early { flex: 0 1 auto; max-width: 100%; }
-  .countdown-box .btn-standby-twom { flex: 0 1 auto; max-width: 100%; }
-  .countdown-box .btn-delete { margin-left: auto; }
+/* Posisi tombol timer rapi & konsisten antar kartu/mode (25 Des 2026):
+   desktop satu baris — countdown kolom tetap rata kiri, tombol kill &
+   standby tepat setelahnya, Hapus di ujung kanan, semua setinggi 44px.
+   Mobile grid 2 kolom — countdown baris sendiri, tombol kill lebar penuh,
+   Standby & Hapus sebaris sama lebar/tinggi (tanpa Standby, Hapus lebar
+   penuh) — tepi semua tombol selalu sejajar kartu, tidak ada yang melayang. */
+.timer-item .countdown-box { flex-basis: 100%; width: 100%; box-sizing: border-box; justify-content: flex-start; align-items: center; }
+.countdown-box .countdown { flex: 0 0 200px; text-align: left; }
+.countdown-box .btn-killed, .countdown-box .btn-killed-early, .countdown-box .btn-standby { flex: 0 1 auto; max-width: 100%; min-height: 44px; box-sizing: border-box; text-align: center; }
+.countdown-box .btn-delete { margin-left: auto; min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 860px) {
+  .timer-item .countdown-box { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+  .countdown-box .countdown { grid-column: 1 / -1; min-width: 0; text-align: left; }
+  .countdown-box .btn-killed, .countdown-box .btn-killed-early { grid-column: 1 / -1; width: 100%; }
+  .countdown-box .btn-standby { grid-column: 1; width: 100%; min-width: 0; }
+  .countdown-box .btn-delete { grid-column: 2; width: 100%; min-width: 0; margin-left: 0; }
+  .countdown-box:not(:has(.btn-standby)) .btn-delete { grid-column: 1 / -1; }
 }
 .btn-delete { background: #450a0a; color: #fecaca; border: 1px solid #f87171; padding: 9px 13px; font-size: 0.86rem; }
 .timer-list { display: flex; flex-direction: column; gap: 14px; }
@@ -2744,7 +2749,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
           <div class="countdown-box">
             <div class="countdown">${formatCountdown(remaining)}</div>
             ${remaining <= 0 ? `<button type="button" class="btn-killed btn-standby-twom" onclick="killedNow(${t.id})"><span class="standby-crest">☠️</span>Sudah Dikill — Lanjut Spawn Berikutnya</button>` : `<button type="button" class="btn-killed-early btn-standby-twom" onclick="killedNow(${t.id}, true)"><span class="standby-crest">⏩</span>Sudah Dikill Lebih Awal</button>`}
-            ${remaining > 0 && remaining <= 120000 && !t.acknowledged ? `<button type="button" class="btn-standby-twom" onclick="acknowledgeSiren(${t.id})"><span class="standby-crest">✦</span>Sudah Standby</button>` : ''}
+            ${remaining > 0 && remaining <= 120000 && !t.acknowledged ? `<button type="button" class="btn-standby btn-standby-twom" onclick="acknowledgeSiren(${t.id})"><span class="standby-crest">✦</span>Sudah Standby</button>` : ''}
             <button class="btn-delete" onclick="deleteTimer(${t.id})">Hapus</button>
           </div>
           ${fandomInfoHtml(t)}
