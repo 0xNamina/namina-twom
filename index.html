@@ -713,51 +713,44 @@ button:active { transform: scale(0.98); }
 .btn-secondary { background: #2c2438; color: #f8fafc; border: 1px solid #524666; flex: 1; }
 /* Tombol Sudah Dikill & Sudah Dikill Lebih Awal: tema + ukuran persis
    Sudah Standby (.btn-standby-twom), hanya ikon crest-nya yang beda. */
-/* Baris timer (25 Des 2026): panel dipotong jadi dua kotak terpisah —
-   kotak countdown besar di kiri dan kotak grup tombol aksi di kanan,
-   ruang tengah kosong tanpa kotak (progress bar dihapus atas permintaan
-   Dani). Mobile: kotak countdown dan kotak tombol tersusun rapi,
-   tombol kill lebar penuh, Standby & Hapus sebaris sama lebar/tinggi
-   (tanpa Standby, Hapus lebar penuh). */
+/* Kartu timer seperti tampilan lama (25 Des 2026): nama boss + badge
+   di kiri atas, info Kill/Spawn di bawahnya; countdown di kanan atas
+   sejajar nama boss, berdampingan dengan tombol Hapus / Sudah Standby /
+   Sudah Dikill / Sudah Dikill Lebih Awal. Tanpa kotak panel terpisah.
+   Mobile sempit: countdown tetap kanan atas sejajar nama, tombol
+   bertumpuk rapi di bawahnya lebar penuh. */
+.timer-list .timer-item { align-items: flex-start; }
+.timer-item .boss-info { flex: 1 1 240px; min-width: 0; }
 .timer-item .countdown-box {
-  flex-basis: 100%; width: 100%; box-sizing: border-box;
-  display: grid; grid-template-columns: 262px minmax(160px, 1fr) auto;
-  align-items: center; gap: 18px; text-align: left;
+  flex: 0 1 auto; margin-left: auto; box-sizing: border-box;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  justify-content: flex-end; text-align: right;
 }
-.countdown-main {
-  min-width: 0; box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(244, 196, 78, 0.22);
-  border-radius: 14px; padding: 14px 16px;
-}
-.countdown-label { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; color: #94a3b8; text-transform: uppercase; margin-bottom: 2px; }
-.countdown-box .countdown { font-size: 2.55rem; line-height: 1.05; text-align: left; white-space: nowrap; }
-.spawned .countdown-box .countdown { font-size: 1.55rem; color: #86efac; }
-.timer-spacer { min-width: 0; height: 40px; }
-.timer-actions {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end;
-  box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(244, 196, 78, 0.22);
-  border-radius: 14px; padding: 14px 16px;
-}
+.countdown-main { min-width: 0; }
+.countdown-label { display: none; }
+.countdown-box .countdown { font-size: 1.65rem; line-height: 1.1; white-space: nowrap; }
+.spawned .countdown-box .countdown { font-size: 1.15rem; }
+.timer-spacer { display: none; }
+.timer-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .countdown-box .btn-killed, .countdown-box .btn-killed-early, .countdown-box .btn-standby { flex: 0 1 auto; max-width: 100%; min-height: 44px; box-sizing: border-box; text-align: center; }
 .countdown-box .btn-delete { min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
-@media (max-width: 1100px) and (min-width: 861px) {
-  .timer-item .countdown-box { grid-template-columns: 222px minmax(110px, 1fr) auto; gap: 14px; }
-  .countdown-box .countdown { font-size: 2.15rem; }
-}
 @media (max-width: 860px) {
-  .timer-item .countdown-box { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
-  .countdown-main { grid-column: 1 / -1; min-width: 0; padding: 12px; }
-  .countdown-box .countdown { font-size: 2rem; }
-  .spawned .countdown-box .countdown { font-size: 1.3rem; }
-  .timer-spacer { grid-column: 1 / -1; height: 14px; }
-  .timer-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; }
+  .timer-list .timer-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 10px; align-items: start; }
+  .timer-item .boss-info { grid-column: 1; grid-row: 1; }
+  .timer-item .countdown-box { display: contents; }
+  .countdown-main { grid-column: 2; grid-row: 1; text-align: right; padding-top: 4px; }
+  .countdown-box .countdown { font-size: 1.45rem; }
+  .spawned .countdown-box .countdown { font-size: 1.05rem; white-space: normal; }
+  .timer-actions { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .countdown-box .btn-killed, .countdown-box .btn-killed-early { grid-column: 1 / -1; width: 100%; }
   .countdown-box .btn-standby { grid-column: 1; width: 100%; min-width: 0; }
   .countdown-box .btn-delete { grid-column: 2; width: 100%; min-width: 0; margin-left: 0; }
   .timer-actions:not(:has(.btn-standby)) .btn-delete { grid-column: 1 / -1; }
+  .timer-item .fandom-info, .timer-item .boss-drop { grid-column: 1 / -1; }
+  .timer-item .boss-timer-ico { width: 36px; height: 36px; margin-right: 6px; }
+  .timer-item .boss-info h3 { font-size: 1.05rem; }
+  .timer-item .boss-meta { font-size: 0.8rem; }
+  .countdown-box .btn-standby, .countdown-box .btn-delete { height: 100%; }
 }
 .btn-delete { background: #450a0a; color: #fecaca; border: 1px solid #f87171; padding: 9px 13px; font-size: 0.86rem; }
 .timer-list { display: flex; flex-direction: column; gap: 14px; }
