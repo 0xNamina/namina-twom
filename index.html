@@ -747,7 +747,7 @@ button:active { transform: scale(0.98); }
   .countdown-box .btn-delete { grid-column: 2; width: 100%; min-width: 0; margin-left: 0; }
   .timer-actions:not(:has(.btn-standby)) .btn-delete { grid-column: 1 / -1; }
   .timer-item .fandom-info, .timer-item .boss-drop { grid-column: 1 / -1; }
-  .timer-item .boss-timer-ico { width: 36px; height: 36px; margin-right: 6px; }
+  .timer-item .boss-timer-ico { width: 46px; height: 46px; margin-right: 6px; }
   .timer-item .boss-info h3 { font-size: 1.05rem; }
   .timer-item .boss-meta { font-size: 0.8rem; }
   .countdown-box .btn-standby, .countdown-box .btn-delete { height: 100%; }
@@ -757,14 +757,15 @@ button:active { transform: scale(0.98); }
 .timer-item {
   background: #171222;
   border: 1.5px solid #3c324a;
-  border-left: 5px solid var(--gold);
+  border-left: 5px solid var(--boss-accent, var(--gold));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--boss-accent, transparent) 22%, transparent);
   border-radius: 16px; padding: 18px 20px;
   display: flex; justify-content: space-between; align-items: center;
   flex-wrap: wrap; gap: 12px;
 }
 .timer-item.warning { border-left-color: #f59e0b; background: #2e1d0a; animation: pulseWarn 1.4s infinite; }
 .timer-item.spawned { border-left-color: #4ade80; background: #0c2c1d; }
-.boss-info h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: 1.24rem; color: #fff; }
+.boss-info h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: 1.24rem; color: color-mix(in srgb, var(--boss-accent, #fff) 45%, #fff); }
 .boss-meta { font-size: 0.86rem; color: #cbd5e1; }
 .boss-meta span { color: var(--gold-light); font-weight: 700; }
 .countdown-box { text-align: right; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
@@ -1277,7 +1278,7 @@ body{background-attachment:fixed,fixed !important;background-size:cover,cover !i
 .boss-mode-btn .bm-ico{display:block;margin-bottom:8px}
 .mode-ico{width:72px;height:72px;object-fit:contain;background:transparent;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
 .mode-ico-sm{width:30px;height:30px;object-fit:contain;vertical-align:-8px;background:transparent}
-.boss-timer-ico{width:52px;height:52px;object-fit:contain;vertical-align:middle;margin-right:10px;background:transparent;filter:drop-shadow(0 3px 8px rgba(0,0,0,.5))}
+.boss-timer-ico{width:66px;height:66px;object-fit:contain;vertical-align:middle;margin-right:10px;background:transparent;filter:drop-shadow(0 3px 8px rgba(0,0,0,.5))}
 .timer-item h3{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 /* Crafting gear image */
 .craft-item{display:flex;gap:14px;align-items:flex-start}
@@ -2630,10 +2631,77 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   let lastRenderHtml = '';
 
 
-  function bossIconHtml(name){
+  function bossIconSrc(name){
     const key = String(name||'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/\d+$/,'');
-    const src = (typeof BOSS_ICONS!=='undefined') ? (BOSS_ICONS[key] || BOSS_ICONS[String(name||'').toLowerCase().replace(/[^a-z0-9]/g,'')]) : null;
+    return (typeof BOSS_ICONS!=='undefined') ? (BOSS_ICONS[key] || BOSS_ICONS[String(name||'').toLowerCase().replace(/[^a-z0-9]/g,'')]) : null;
+  }
+  function bossIconHtml(name){
+    const src = bossIconSrc(name);
     return src ? `<img class="boss-timer-ico" src="${src}" alt="Ikon ${escapeHtml(name)}">` : '';
+  }
+  // Aksen kartu mengikuti warna dominan ikon boss: sampling canvas sekali
+  // per boss lalu di-cache. Transparan/hitam/putih/abu diabaikan; hasil
+  // diterangkan secukupnya agar tetap terbaca di kartu gelap. Nama bebas /
+  // tanpa ikon -> '' (warna default).
+  const bossAccentCache = {};
+  function bossAccentColor(name){
+    const src = bossIconSrc(name);
+    if (!src) return '';
+    if (src in bossAccentCache) return bossAccentCache[src] || '';
+    bossAccentCache[src] = null; // sedang dihitung
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const S = 32, cv = document.createElement('canvas');
+        cv.width = S; cv.height = S;
+        const cx = cv.getContext('2d', { willReadFrequently: true });
+        cx.drawImage(img, 0, 0, S, S);
+        const d = cx.getImageData(0, 0, S, S).data;
+        const buckets = {};
+        let fr = 0, fg = 0, fb = 0, fn = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i+1], b = d[i+2], a = d[i+3];
+          if (a < 160) continue;
+          const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          if (mx < 40 || mn > 235) continue;
+          fr += r; fg += g; fb += b; fn++;
+          const sat = mx ? (mx - mn) / mx : 0;
+          if (sat < 0.18) continue;
+          let h;
+          if (mx === r) h = ((g - b) / (mx - mn)) % 6;
+          else if (mx === g) h = (b - r) / (mx - mn) + 2;
+          else h = (r - g) / (mx - mn) + 4;
+          h = Math.round(((h * 60) + 360) % 360 / 15);
+          const bk = buckets[h] || (buckets[h] = { r: 0, g: 0, b: 0, w: 0 });
+          const w = sat * (mx / 255);
+          bk.r += r * w; bk.g += g * w; bk.b += b * w; bk.w += w;
+        }
+        let best = null;
+        for (const k in buckets) if (!best || buckets[k].w > best.w) best = buckets[k];
+        let r, g, b;
+        if (best && best.w > 0) { r = best.r / best.w; g = best.g / best.w; b = best.b / best.w; }
+        else if (fn) { r = fr / fn; g = fg / fn; b = fb / fn; }
+        else { bossAccentCache[src] = ''; return; }
+        // RGB -> HSL, paksa lightness/saturasi agar aksen jelas tapi terbaca
+        r /= 255; g /= 255; b /= 255;
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        let h = 0; const l0 = (mx + mn) / 2, dd = mx - mn;
+        let s = dd ? dd / (1 - Math.abs(2 * l0 - 1)) : 0;
+        if (dd) {
+          if (mx === r) h = ((g - b) / dd) % 6;
+          else if (mx === g) h = (b - r) / dd + 2;
+          else h = (r - g) / dd + 4;
+          h = ((h * 60) + 360) % 360;
+        }
+        s = Math.min(0.85, Math.max(0.45, s));
+        const l = Math.min(0.68, Math.max(0.55, l0));
+        bossAccentCache[src] = `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
+      } catch (e) { bossAccentCache[src] = ''; }
+      if (bossAccentCache[src]) renderTimers();
+    };
+    img.onerror = () => { bossAccentCache[src] = ''; };
+    img.src = src;
+    return '';
   }
   // ===== Drop boss: buka-tutup, tertutup default. Mode Manual hanya tampil
   // bila nama boss ada di database drop; nama bebas -> tidak ada bagian drop. =====
@@ -2772,7 +2840,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
       }
 
       return `
-        <div class="timer-item ${stateClass}">
+        <div class="timer-item ${stateClass}"${bossAccentColor(t.name) ? ` style="--boss-accent:${bossAccentColor(t.name)}"` : ''}>
           <div class="boss-info">
             <h3>${bossIconHtml(t.name)}${escapeHtml(t.name)}${t.mode ? `<span class="timer-mode-badge">${t.mode === 'otomatis' ? 'Otomatis' : (t.manualSmartMode === 'killdb' ? 'Manual • Jam Kill' : t.manualSmartMode === 'minutes' ? 'Manual • Menit Lagi' : 'Manual')}</span>` : ''}</h3>
             <div class="boss-meta">
