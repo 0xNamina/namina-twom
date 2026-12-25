@@ -1,5 +1,5 @@
 // Namina Twom — Service Worker offline (network-first, cache cadangan)
-const CACHE = 'namina-twom-v72';
+const CACHE = 'namina-twom-v73';
 const ASSETS = ['./', './index.html'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()).catch(() => {}));

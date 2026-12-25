@@ -711,9 +711,19 @@ button {
 button:active { transform: scale(0.98); }
 .btn-primary { background: linear-gradient(180deg, #fde68a 0%, #f4b634 100%); color: #241500; flex: 1 1 100%; }
 .btn-secondary { background: #2c2438; color: #f8fafc; border: 1px solid #524666; flex: 1; }
-.btn-killed { background: #14532d; color: #bbf7d0; border: 1px solid #4ade80; padding: 9px 14px; font-size: 0.86rem; }
-.btn-killed-early { background: transparent; color: #fcd34d; border: 1.5px dashed #b45309; padding: 8px 13px; font-size: 0.82rem; font-weight: 600; }
-.btn-killed-early:hover { background: rgba(180, 83, 9, 0.18); }
+.btn-killed, .btn-killed-early { background: #14532d; color: #bbf7d0; border: 1px solid #4ade80; padding: 9px 14px; font-size: 0.86rem; }
+/* Posisi tombol timer rapi & konsisten antar kartu/mode: baris countdown
+   lebar penuh sejajar kartu, tombol hijau mengisi ruang yang sama persis
+   di setiap kartu, Hapus selalu di ujung kanan. */
+.countdown-box { flex-basis: 100%; width: 100%; box-sizing: border-box; justify-content: flex-start; }
+.countdown-box .countdown { min-width: 190px; text-align: right; }
+.countdown-box .btn-killed, .countdown-box .btn-killed-early { flex: 1 1 auto; text-align: center; }
+@media (max-width: 680px) {
+  .countdown-box .countdown { flex-basis: 100%; min-width: 0; text-align: left; }
+  .countdown-box .btn-killed, .countdown-box .btn-killed-early { flex: 1 1 100%; width: 100%; }
+  .countdown-box .btn-standby-twom { flex: 1 1 auto; }
+  .countdown-box .btn-delete { margin-left: auto; }
+}
 .btn-delete { background: #450a0a; color: #fecaca; border: 1px solid #f87171; padding: 9px 13px; font-size: 0.86rem; }
 .timer-list { display: flex; flex-direction: column; gap: 14px; }
 .timer-item {
