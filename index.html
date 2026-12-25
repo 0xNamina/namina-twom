@@ -763,6 +763,14 @@ button:active { transform: scale(0.98); }
   display: flex; justify-content: space-between; align-items: center;
   flex-wrap: wrap; gap: 12px;
 }
+/* Background kartu: tint gelap warna dominan boss (lebih gelap dari aksen) */
+.timer-item.has-accent {
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--boss-accent) 30%, #0d0a14),
+    color-mix(in srgb, var(--boss-accent) 14%, #171222) 65%,
+    #171222);
+  border-color: color-mix(in srgb, var(--boss-accent) 45%, #3c324a);
+}
 .timer-item.warning { border-left-color: #f59e0b; background: #2e1d0a; animation: pulseWarn 1.4s infinite; }
 .timer-item.spawned { border-left-color: #4ade80; background: #0c2c1d; }
 .boss-info h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: 1.24rem; color: color-mix(in srgb, var(--boss-accent, #fff) 45%, #fff); }
@@ -2840,7 +2848,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
       }
 
       return `
-        <div class="timer-item ${stateClass}"${bossAccentColor(t.name) ? ` style="--boss-accent:${bossAccentColor(t.name)}"` : ''}>
+        <div class="timer-item ${stateClass}${bossAccentColor(t.name) ? ' has-accent' : ''}"${bossAccentColor(t.name) ? ` style="--boss-accent:${bossAccentColor(t.name)}"` : ''}>
           <div class="boss-info">
             <h3>${bossIconHtml(t.name)}${escapeHtml(t.name)}${t.mode ? `<span class="timer-mode-badge">${t.mode === 'otomatis' ? 'Otomatis' : (t.manualSmartMode === 'killdb' ? 'Manual • Jam Kill' : t.manualSmartMode === 'minutes' ? 'Manual • Menit Lagi' : 'Manual')}</span>` : ''}</h3>
             <div class="boss-meta">
