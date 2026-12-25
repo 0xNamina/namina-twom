@@ -2367,6 +2367,12 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     return /^Boss #\d+$/.test(t.name || ''); // timer lama sebelum fitur ini
   }
 
+  // Nama bebas (tidak cocok database tertanam): kartu bersih — tanpa fetch
+  // Fandom, tanpa banner error, tanpa bagian drop.
+  function isFreeBossName(name) {
+    return typeof BOSS_DATA !== 'undefined' && !findBossData(name);
+  }
+
   function cleanWikiText(s) {
     if (!s) return '';
     return s
@@ -2426,6 +2432,9 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
           respawnText: b.respawnText, respawnMin: b.respawnMin, location: b.location };
         saveTimers(); renderTimers(); return;
       }
+      // Nama bebas: jangan fetch Fandom (offline pun kartu tetap bersih).
+      t.fandom = { status: 'none' };
+      saveTimers(); renderTimers(); return;
     }
     t.fandom = { status: 'loading' };
     saveTimers();
@@ -2468,7 +2477,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   }
 
   function fandomInfoHtml(t) {
-    if (isDefaultBoss(t)) return ''; // title default: hanya teks SPAWN SEKARANG, tanpa data Fandom
+    if (isDefaultBoss(t) || isFreeBossName(t.name)) return ''; // title default / nama bebas: tanpa data Fandom
     if (!t.fandom || t.fandom.status === 'loading') {
       return `<div class="fandom-info">⏳ Mengambil data <b>${escapeHtml(t.name)}</b> dari Fandom The World of Magic…</div>`;
     }
@@ -2713,7 +2722,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
             <button class="btn-delete" onclick="deleteTimer(${t.id})">Hapus</button>
           </div>
           ${fandomInfoHtml(t)}
-          ${bossDropHtml(t.name, t.id, t.mode !== 'otomatis')}
+          ${isFreeBossName(t.name) ? '' : bossDropHtml(t.name, t.id, t.mode !== 'otomatis')}
         </div>
       `;
     }).join('');
