@@ -712,6 +712,8 @@ button:active { transform: scale(0.98); }
 .btn-primary { background: linear-gradient(180deg, #fde68a 0%, #f4b634 100%); color: #241500; flex: 1 1 100%; }
 .btn-secondary { background: #2c2438; color: #f8fafc; border: 1px solid #524666; flex: 1; }
 .btn-killed { background: #14532d; color: #bbf7d0; border: 1px solid #4ade80; padding: 9px 14px; font-size: 0.86rem; }
+.btn-killed-early { background: transparent; color: #fcd34d; border: 1.5px dashed #b45309; padding: 8px 13px; font-size: 0.82rem; font-weight: 600; }
+.btn-killed-early:hover { background: rgba(180, 83, 9, 0.18); }
 .btn-delete { background: #450a0a; color: #fecaca; border: 1px solid #f87171; padding: 9px 13px; font-size: 0.86rem; }
 .timer-list { display: flex; flex-direction: column; gap: 14px; }
 .timer-item {
@@ -727,7 +729,7 @@ button:active { transform: scale(0.98); }
 .boss-info h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: 1.24rem; color: #fff; }
 .boss-meta { font-size: 0.86rem; color: #cbd5e1; }
 .boss-meta span { color: var(--gold-light); font-weight: 700; }
-.countdown-box { text-align: right; display: flex; align-items: center; gap: 12px; }
+.countdown-box { text-align: right; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
 .countdown { font-size: 1.65rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #bae6fd; }
 .warning .countdown { color: #fde68a; }
 .spawned .countdown { color: #86efac; font-size: 1.15rem; }
@@ -1420,7 +1422,7 @@ footer{text-align:center}
 <li>Pilih dulu <b>Manual</b> atau <b>Otomatis</b> di bawah ini — menu isian baru muncul setelah kamu memilih.</li>
 <li><b>Share:</b> tekan <b>“Share Semua Timer”</b> untuk mengirim <b>seluruh list timer aktif</b> dalam satu link (mis. ke teman sebelum tidur). Teman yang membuka link langsung punya semua timer-nya dengan <b>sisa waktu persis sama</b>, tanpa setting apa pun — tinggal diteruskan.</li>
 <li><b>Notifikasi:</b> tekan <b>“Aktifkan Notifikasi”</b> dan izinkan, supaya <b>2 menit sebelum spawn</b> notifikasi boss muncul dan berbunyi di HP walau kamu sedang di aplikasi lain (mis. scroll TikTok). Suaranya mengikuti suara notifikasi HP; sirine kencang tetap bunyi di halaman ini. Halaman timer jangan ditutup.</li>
-<li>Semua timer: <b>sirine 10 detik berbunyi 2 menit sebelum spawn</b>, ada tombol <b>Sudah Standby</b>, dan timer yang mau spawn otomatis <b>naik ke paling atas</b>. Tombol <b>Sudah Dikill</b> di kartu timer baru muncul saat timer habis (boss sudah spawn) — tekan untuk lanjut ke spawn berikutnya.</li>
+<li>Semua timer: <b>sirine 10 detik berbunyi 2 menit sebelum spawn</b>, ada tombol <b>Sudah Standby</b>, dan timer yang mau spawn otomatis <b>naik ke paling atas</b>. Tombol <b>Sudah Dikill</b> di kartu timer muncul saat timer habis (boss sudah spawn) — tekan untuk lanjut ke spawn berikutnya. Kalau boss ternyata spawn &amp; dikill <b>sebelum timer habis</b>, tekan <b>Sudah Dikill Lebih Awal</b> di kartunya supaya timer langsung lanjut ke spawn berikutnya dan tidak keliru.</li>
 </ol>
 </div>
 <div class="boss-mode-row">
@@ -2506,11 +2508,14 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   // ===== Loop sekali ketuk: boss baru dibunuh -> timer spawn berikutnya =====
   // Durasi diambil dari data Fandom (respawnMin) bila ada; title default
   // memakai durasi timer sebelumnya.
-  async function killedNow(id) {
+  async function killedNow(id, early) {
     const t = timers.find(x => x.id === id);
     if (!t) return;
     initAudio();
-    if (!isDefaultBoss(t) && (!t.fandom || t.fandom.status === 'error')) {
+    // Mode Default & Menit Lagi memakai durasi masukan user: tidak perlu
+    // menunggu data Fandom. Otomatis/Jam Kill memakai durasi database.
+    const usesDbDuration = t.mode === 'otomatis' || t.manualSmartMode === 'killdb';
+    if (usesDbDuration && !isDefaultBoss(t) && (!t.fandom || t.fandom.status === 'error')) {
       await fetchFandomBoss(t);
     }
     // Scraping saat spawn mungkin masih berjalan: tunggu sebentar supaya
@@ -2519,8 +2524,14 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
       await new Promise(r => setTimeout(r, 100));
     }
     const f = (t.fandom && t.fandom.status === 'done') ? t.fandom : null;
-    let durationMin = (f && f.respawnMin != null) ? f.respawnMin : t.durationMin;
-    if (t.manualSmartMode === 'minutes') durationMin = t.durationMin; // siklus berikut = menit yang dimasukkan user
+    // Durasi siklus berikutnya per mode: Otomatis & Jam Terakhir Kill dari
+    // database; Default dari durasi manual user; Menit Lagi dari menit masukan.
+    let durationMin = t.durationMin;
+    if (t.mode === 'otomatis') {
+      const fd = findBossData(t.name);
+      if (fd && fd.data.respawnMin != null) durationMin = fd.data.respawnMin;
+      else if (f && f.respawnMin != null) durationMin = f.respawnMin;
+    }
     if (t.manualSmartMode === 'killdb') { const fd = findBossData(t.name); if (fd && fd.data.respawnMin != null) durationMin = fd.data.respawnMin; }
     const now = Date.now();
     t.id = now;
@@ -2535,7 +2546,9 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     saveTimers();
     keepScreenAwake();
     renderTimers();
-    showBanner(`☠️ ${t.name} tercatat dibunuh ${t.killTimeStr} — spawn berikutnya ${t.spawnTimeStr} (${formatMinutes(durationMin)}).`);
+    showBanner(early
+      ? `⏩ ${t.name} tercatat dikill lebih awal ${t.killTimeStr} — timer lanjut, spawn berikutnya ${t.spawnTimeStr} (${formatMinutes(durationMin)}).`
+      : `☠️ ${t.name} tercatat dibunuh ${t.killTimeStr} — spawn berikutnya ${t.spawnTimeStr} (${formatMinutes(durationMin)}).`);
   }
 
   // ===== Layar tetap menyala selama halaman terbuka =====
@@ -2717,7 +2730,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
           </div>
           <div class="countdown-box">
             <div class="countdown">${formatCountdown(remaining)}</div>
-            ${remaining <= 0 ? `<button class="btn-killed" onclick="killedNow(${t.id})">☠️ Sudah Dikill — Lanjut Spawn Berikutnya</button>` : ''}
+            ${remaining <= 0 ? `<button class="btn-killed" onclick="killedNow(${t.id})">☠️ Sudah Dikill — Lanjut Spawn Berikutnya</button>` : `<button type="button" class="btn-killed-early" onclick="killedNow(${t.id}, true)">⏩ Sudah Dikill Lebih Awal</button>`}
             ${remaining > 0 && remaining <= 120000 && !t.acknowledged ? `<button type="button" class="btn-standby-twom" onclick="acknowledgeSiren(${t.id})"><span class="standby-crest">✦</span>Sudah Standby</button>` : ''}
             <button class="btn-delete" onclick="deleteTimer(${t.id})">Hapus</button>
           </div>
