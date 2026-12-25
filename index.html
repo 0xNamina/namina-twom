@@ -2141,10 +2141,13 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     if (mode === 'manual') { setNow(); updateManualSmartMode(); }
     if (mode === 'auto') updateAutoBossInfo();
   }
+  // Alias ejaan dari daftar Mini Boss Fandom (Suuk = Suuuk)
+  const BOSS_ALIASES = { suuk: 'Suuuk' };
   function findBossData(name) {
     if (typeof BOSS_DATA === 'undefined' || !name) return null;
     const norm = x => x.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const key = Object.keys(BOSS_DATA).find(k => norm(k) === norm(name));
+    const alias = BOSS_ALIASES[norm(name)];
+    const key = alias && BOSS_DATA[alias] ? alias : Object.keys(BOSS_DATA).find(k => norm(k) === norm(name));
     return key ? { key, data: BOSS_DATA[key] } : null;
   }
   function updateAutoBossInfo() {
@@ -2202,7 +2205,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     ['bossNameList','manualBossNameList'].forEach(id => {
       const dl = document.getElementById(id);
       if (!dl) return;
-      Object.keys(BOSS_DATA).sort()
+      Object.keys(BOSS_DATA).concat(Object.keys(BOSS_ALIASES).map(a => a.replace(/^./, c => c.toUpperCase()))).sort()
         .forEach(k => { const o = document.createElement('option'); o.value = k; dl.appendChild(o); });
     });
   })();
@@ -2642,7 +2645,8 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
 
 
   function bossIconSrc(name){
-    const key = String(name||'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/\d+$/,'');
+    let key = String(name||'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/\d+$/,'');
+    if (key === 'suuk') key = 'suuuk';
     return (typeof BOSS_ICONS!=='undefined') ? (BOSS_ICONS[key] || BOSS_ICONS[String(name||'').toLowerCase().replace(/[^a-z0-9]/g,'')]) : null;
   }
   function bossIconHtml(name){
