@@ -1406,7 +1406,7 @@ footer{text-align:center}
 .drop-info-head img{width:52px;height:52px;object-fit:contain;border-radius:10px;background:rgba(255,255,255,.1);flex:0 0 auto}
 .drop-info-name{font-size:1.12rem;font-weight:800;line-height:1.25;word-break:break-word}
 .drop-info-kind{display:inline-block;margin-top:4px;font-size:.78rem;font-weight:700;color:#ffd968;border:1px solid rgba(255,217,104,.5);border-radius:999px;padding:1px 9px}
-.drop-info-body{margin-top:12px;line-height:1.6;font-size:.98rem;word-break:break-word}
+.drop-info-body{margin-top:12px;line-height:1.6;font-size:.98rem;word-break:break-word} .drop-info-meta{font-weight:700;color:#ffd968;margin-bottom:6px} .drop-info-stat{line-height:1.55;padding:2px 0}
 .drop-info-close{margin-top:16px;width:100%;min-height:46px;border:0;border-radius:12px;background:linear-gradient(135deg,#b8860b,#ffd968);color:#231a00;font-weight:800;font-size:1rem;cursor:pointer}
 </style>
 <script>function showMenu(id){document.querySelectorAll('main section').forEach(function(x){x.classList.toggle('active',x.id===id)});document.body.setAttribute('data-page',id);window.scrollTo({top:0,behavior:'smooth'});}function showJob(name){showMenu('job-'+name);}document.addEventListener('DOMContentLoaded',function(){try{localStorage.removeItem('namina_lang')}catch(e){}document.body.setAttribute('data-page','home');var tb=document.getElementById('toTopBtn');if(tb){window.addEventListener('scroll',function(){tb.classList.toggle('show',window.scrollY>320);},{passive:true});}});</script>
@@ -2765,11 +2765,20 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     const img = el && el.querySelector ? el.querySelector('img.dropico') : null;
     const kind = info ? info[0] : 'Item';
     const body = info ? info[1] : 'Info item ini belum tersedia di data Fandom.';
+    // Gear: "Lv .. • Class • Stat1 • Stat2" -> baris Lv/Class, lalu tiap stat baris sendiri tanpa bullet.
+    let bodyHtml;
+    if (body.indexOf(' \u2022 ') !== -1) {
+      const parts = body.split(' \u2022 ');
+      bodyHtml = '<div class="drop-info-meta">' + escapeHtml(parts.slice(0, 2).join(' \u2022 ')) + '</div>' +
+        parts.slice(2).map(stat => '<div class="drop-info-stat">' + escapeHtml(stat) + '</div>').join('');
+    } else {
+      bodyHtml = escapeHtml(body);
+    }
     overlay.firstElementChild.innerHTML =
       '<div class="drop-info-head">' + (img ? '<img alt="" src="' + img.src + '">' : '') +
       '<div><div class="drop-info-name">' + escapeHtml(name) + '</div>' +
       '<span class="drop-info-kind">' + escapeHtml(kind) + '</span></div></div>' +
-      '<div class="drop-info-body">' + escapeHtml(body) + '</div>' +
+      '<div class="drop-info-body">' + bodyHtml + '</div>' +
       '<button type="button" class="drop-info-close" onclick="closeDropItemInfo()">Tutup</button>';
     overlay.classList.add('show');
   }
