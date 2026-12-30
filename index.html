@@ -2003,14 +2003,99 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   // Timer WAJIB berbasis jam spawn absolut (spawnTimestamp, epoch ms) yang
   // tersimpan persisten di localStorage. Hitungan mundur TIDAK PERNAH
   // di-decrement dari sisa detik: setiap render selalu dihitung ulang
-  // spawnTimestamp - Date.now(), jadi interval yang melambat/berhenti saat
+  // spawnTimestamp - nowMs(), jadi interval yang melambat/berhenti saat
   // tab background/ditutup tidak bisa menggeser waktu spawn.
+  //
+  // nowMs() = jam dinding saat halaman dimuat DIJANGKAR ke jam monotonik
+  // (performance.now). Selama halaman hidup, hitungan mengikuti waktu
+  // berjalan monotonik: jam sistem yang berubah di tengah jalan (NTP sync,
+  // user mengubah jam, timezone berubah) TIDAK melompatkan countdown.
+  // Saat halaman dimuat ulang, jangkar diambil lagi dari jam dinding +
+  // spawnTimestamp tersimpan (satu-satunya acuan offline yang tersedia;
+  // jam device yang sudah salah sejak awal tidak bisa dikoreksi website
+  // offline tanpa server). Kembali dari hidden/sleep dengan selisih besar
+  // = waktu nyata memang berlalu saat device tidur -> jangkar disegarkan
+  // ke jam dinding supaya sisa waktu persis.
+  let clockAnchorWall = Date.now();
+  let clockAnchorMono = performance.now();
+  let clockJumpWarned = false;
+  function nowMs() { return clockAnchorWall + (performance.now() - clockAnchorMono); }
+  function clockDriftMs() { return Date.now() - nowMs(); }
+  function reanchorClock() {
+    clockAnchorWall = Date.now();
+    clockAnchorMono = performance.now();
+    clockJumpWarned = false;
+  }
+  function checkClockDrift() {
+    const drift = clockDriftMs();
+    if (Math.abs(drift) < 2000) { clockJumpWarned = false; return; }
+    if (Math.abs(drift) > 5000 && !clockJumpWarned) {
+      clockJumpWarned = true;
+      try {
+        showBanner('⚠️ Jam perangkatmu berubah sekitar ' + Math.round(Math.abs(drift) / 1000) +
+          ' detik. Timer tetap menghitung dari waktu berjalan sejak halaman dibuka, jadi countdown tidak ikut lompat. ' +
+          'Kalau jam perangkat memang baru dibetulkan, muat ulang halaman ini agar timer mengikuti jam baru.');
+      } catch (e) {}
+    }
+  }
+  let lastTimerId = 0;
+  function newTimerId() {
+    const id = Math.max(Math.floor(nowMs()), lastTimerId + 1);
+    lastTimerId = id;
+    return id;
+  }
+  const MAX_DURATION_MIN = 525600; // 365 hari: di atas ini data dianggap rusak
+  function sanitizeTimer(t, seenIds) {
+    if (!t || typeof t !== 'object') return null;
+    const spawn = Number(t.spawnTimestamp);
+    const dur = Number(t.durationMin);
+    const name = typeof t.name === 'string' ? t.name.trim().slice(0, 80) : '';
+    if (!name || !isFinite(spawn) || spawn < 946684800000 ||
+        spawn > nowMs() + 5 * 366 * 86400000) return null;
+    if (!isFinite(dur) || dur <= 0 || dur > MAX_DURATION_MIN) return null;
+    let id = Number(t.id);
+    if (!isFinite(id) || id <= 0 || seenIds.has(id)) id = newTimerId();
+    seenIds.add(id);
+    if (id > lastTimerId) lastTimerId = id;
+    let fandom = null;
+    if (t.fandom && typeof t.fandom === 'object' &&
+        ['done', 'error', 'none'].includes(t.fandom.status)) {
+      fandom = {
+        status: t.fandom.status,
+        title: typeof t.fandom.title === 'string' ? t.fandom.title.slice(0, 80) : name,
+        url: typeof t.fandom.url === 'string' ? t.fandom.url.slice(0, 300) : '',
+        respawnText: typeof t.fandom.respawnText === 'string' ? t.fandom.respawnText.slice(0, 200) : '',
+        respawnMin: isFinite(Number(t.fandom.respawnMin)) && Number(t.fandom.respawnMin) > 0
+          ? Number(t.fandom.respawnMin) : null,
+        location: typeof t.fandom.location === 'string' ? t.fandom.location.slice(0, 300) : '',
+        message: typeof t.fandom.message === 'string' ? t.fandom.message.slice(0, 200) : ''
+      };
+    }
+    return {
+      id, name,
+      mode: t.mode === 'otomatis' ? 'otomatis' : 'manual',
+      manualSmartMode: ['killdb', 'minutes', 'default'].includes(t.manualSmartMode)
+        ? t.manualSmartMode : null,
+      // String jam dihitung ulang dari timestamp: string lama/rusak tidak
+      // boleh membuat tampilan tidak cocok dengan hitungan.
+      killTimeStr: formatClock(new Date(spawn - dur * 60000)),
+      spawnTimeStr: formatClock(new Date(spawn)),
+      durationMin: dur,
+      spawnTimestamp: spawn,
+      warned: !!t.warned,
+      spawnedAlerted: !!t.spawnedAlerted,
+      acknowledged: !!t.acknowledged,
+      isDefaultName: typeof t.isDefaultName === 'boolean'
+        ? t.isDefaultName : /^Boss #\d+$/.test(name),
+      fandom
+    };
+  }
   function loadTimers() {
     try {
       const raw = JSON.parse(localStorage.getItem('boss_timers_offline') || '[]');
-      return (Array.isArray(raw) ? raw : []).filter(t =>
-        t && isFinite(Number(t.spawnTimestamp)) && Number(t.spawnTimestamp) > 0)
-        .map(t => ({ ...t, spawnTimestamp: Number(t.spawnTimestamp) }));
+      if (!Array.isArray(raw)) return [];
+      const seenIds = new Set();
+      return raw.slice(0, 200).map(t => sanitizeTimer(t, seenIds)).filter(Boolean);
     } catch (e) { return []; }
   }
   let timers = loadTimers();
@@ -2106,7 +2191,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
 
       stopSiren(); // matikan sirine lama dulu (sekalian membersihkan statusnya)
       sirenTimerId = timerId;
-      sirenEndsAt = Date.now() + durationSec * 1000;
+      sirenEndsAt = nowMs() + durationSec * 1000;
       const oscs = [];
       [['sawtooth', 0, 0.55], ['square', 8, 0.45], ['sawtooth', -8, 0.4]].forEach(([type, detune, vol]) => {
         const osc = audioCtx.createOscillator();
@@ -2186,7 +2271,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
         '<br>⚠️ Boss ini tidak punya waktu respawn tetap, jadi mode Otomatis belum bisa dipakai untuk boss ini — pakai mode Manual ya.' + bossDropHtml(found.key, null);
       return;
     }
-    const nextAt = new Date(Date.now() + b.respawnMin * 60000);
+    const nextAt = new Date(nowMs() + b.respawnMin * 60000);
     box.innerHTML = '📖 <b>' + escapeHtml(found.key) + '</b>' +
       '<br>⏱️ Respawn: <b>' + formatMinutes(b.respawnMin) + '</b> setelah dibunuh' +
       (b.location ? '<br>📍 Lokasi spawn: <b>' + escapeHtml(b.location) + '</b>' : '') +
@@ -2198,11 +2283,11 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     const found = findBossData(name);
     if (!found) { alert('Nama boss belum ketemu di data. Tulis dengan benar atau pilih dari daftar.'); return; }
     const b = found.data;
-    if (b.respawnMin == null) { alert('Waktu respawn ' + found.key + ' belum ada di data — pakai mode Manual untuk boss ini.'); return; }
-    const now = Date.now();
+    if (b.respawnMin == null || !isFinite(b.respawnMin) || b.respawnMin <= 0) { alert('Waktu respawn ' + found.key + ' belum ada di data — pakai mode Manual untuk boss ini.'); return; }
+    const now = nowMs();
     const spawnTimestamp = now + b.respawnMin * 60000;
     timers.push({
-      id: now, name: found.key, mode: 'otomatis',
+      id: newTimerId(), name: found.key, mode: 'otomatis',
       killTimeStr: formatClock(new Date(now)),
       spawnTimeStr: formatClock(new Date(spawnTimestamp)),
       durationMin: b.respawnMin, spawnTimestamp,
@@ -2237,7 +2322,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   function setNow() {
     killTimeEdited = false;
     smartKillTimeEdited = false;
-    const now = new Date();
+    const now = new Date(nowMs());
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
     const ss = String(now.getSeconds()).padStart(2, '0');
@@ -2263,7 +2348,8 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   }
 
   function saveTimers() {
-    localStorage.setItem('boss_timers_offline', JSON.stringify(timers));
+    try { localStorage.setItem('boss_timers_offline', JSON.stringify(timers)); }
+    catch (e) { /* storage penuh/diblokir: timer di memori tetap jalan */ }
   }
 
   // ===== Manual smart: Jam Terakhir Kill (database) / Menit Lagi / Default =====
@@ -2290,15 +2376,15 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   function computeManualSmart() {
     const mode = manualSmartModeValue();
     const nameInput = document.getElementById('bossName').value.trim();
-    const now = Date.now();
+    const now = nowMs();
     if (mode === 'minutes') {
       const mins = parseFloat(document.getElementById('manualMinutes').value);
-      if (isNaN(mins) || mins <= 0) return { ok:false, mode, html:'⏳ Masukkan <b>berapa menit lagi</b> boss muncul (angka lebih dari 0) — hasil hitungannya langsung tampil di sini.' };
+      if (!isFinite(mins) || mins <= 0 || mins > MAX_DURATION_MIN) return { ok:false, mode, html:'⏳ Masukkan <b>berapa menit lagi</b> boss muncul (angka lebih dari 0) — hasil hitungannya langsung tampil di sini.' };
       const spawnTimestamp = now + mins * 60000;
       const name = nameInput || ('Boss #' + (timers.length + 1));
       const foundMin = nameInput ? findBossData(nameInput) : null;
       return { ok:true, mode, name, nameInput, durationMin: mins, spawnTimestamp,
-        killTimestamp: now, remainMin: Math.ceil(mins),
+        killTimestamp: now, remainMin: Math.ceil(mins), remainMs: mins * 60000,
         html:'⏳ <b>' + escapeHtml(name) + '</b> akan spawn <b>' + formatMinutes(mins) + ' lagi</b>, pukul <b>' + formatClock(new Date(spawnTimestamp)) + '</b> (' + escapeHtml(deviceTzLabel()) + ').<br>Tekan tombol konfirmasi di bawah untuk menjalankan timernya.' };
     }
     if (mode !== 'killdb') return { ok:false, mode, html:'' };
@@ -2310,22 +2396,34 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     const timeInput = document.getElementById('smartKillTime').value;
     if (!timeInput) return { ok:false, mode, html:'🕐 Masukkan <b>jam terakhir kali ' + escapeHtml(found.key) + ' dikill</b> — respawn dari database: <b>' + formatMinutes(b.respawnMin) + '</b>.' };
     const parts = timeInput.split(':').map(Number);
-    const killDate = new Date();
+    if (parts.length < 2 || parts.some(x => !isFinite(x)) ||
+        parts[0] < 0 || parts[0] > 23 || parts[1] < 0 || parts[1] > 59 ||
+        (parts[2] || 0) < 0 || (parts[2] || 0) > 59) {
+      return { ok:false, mode, html:'🕐 Jam terakhir dikill tidak valid — periksa lagi jamnya.' };
+    }
+    if (!isFinite(b.respawnMin) || b.respawnMin <= 0) {
+      return { ok:false, mode, html:'⚠️ Waktu respawn boss ini belum ada di data — pakai mode lain ya.' };
+    }
+    const killDate = new Date(now);
     killDate.setHours(parts[0], parts[1], parts[2] || 0, 0);
     // Jam kill tidak mungkin di masa depan: kalau jamnya lebih dari sekarang,
     // maksudnya kemarin (mis. kill 23:50, sekarang 00:10).
     if (killDate.getTime() > now + 60000) killDate.setDate(killDate.getDate() - 1);
-    let spawnTimestamp = killDate.getTime() + b.respawnMin * 60000;
+    const durMs = b.respawnMin * 60000; // presisi detik dipertahankan (mis. 523,333 menit)
+    let spawnTimestamp = killDate.getTime() + durMs;
     let cycles = 0;
-    while (spawnTimestamp <= now) { spawnTimestamp += b.respawnMin * 60000; cycles++; }
+    if (spawnTimestamp <= now) {
+      cycles = Math.floor((now - spawnTimestamp) / durMs) + 1;
+      spawnTimestamp += cycles * durMs;
+    }
     const remainMin = Math.ceil((spawnTimestamp - now) / 60000);
     const lastKill = spawnTimestamp - b.respawnMin * 60000;
     return { ok:true, mode, name: found.key, nameInput, durationMin: b.respawnMin,
-      spawnTimestamp, killTimestamp: lastKill, remainMin, found,
+      spawnTimestamp, killTimestamp: lastKill, remainMin, remainMs: spawnTimestamp - now, found,
       html:'🕐 <b>' + escapeHtml(found.key) + '</b> terakhir dikill pukul <b>' + formatClock(killDate) + '</b>, respawn dari database <b>' + formatMinutes(b.respawnMin) + '</b>' +
         (b.location ? ', lokasi spawn: <b>' + escapeHtml(b.location) + '</b>' : '') + '.' +
         (cycles ? '<br>Spawn dari kill itu sudah lewat, jadi dihitung siklus berikutnya (' + cycles + ' siklus dilewati).' : '') +
-        '<br>➡️ Boss berikutnya muncul <b>' + remainMin + ' menit lagi</b>, pukul <b>' + formatClock(new Date(spawnTimestamp)) + '</b> (' + escapeHtml(deviceTzLabel()) + ').<br>Tekan tombol konfirmasi di bawah untuk menjalankan timernya.' };
+        '<br>➡️ Boss berikutnya muncul <b>' + formatDurationMs(spawnTimestamp - now) + ' lagi</b>, pukul <b>' + formatClock(new Date(spawnTimestamp)) + '</b> (' + escapeHtml(deviceTzLabel()) + ').<br>Tekan tombol konfirmasi di bawah untuk menjalankan timernya.' };
   }
   function updateManualSmartSummary() {
     const box = document.getElementById('manualSmartSummary');
@@ -2335,7 +2433,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     if (r.html && box.innerHTML !== r.html) box.innerHTML = r.html;
     btn.disabled = !r.ok;
     btn.textContent = r.ok
-      ? '✅ Konfirmasi & Jalankan Timer — spawn ' + r.remainMin + ' menit lagi (' + formatClock(new Date(r.spawnTimestamp)) + ')'
+      ? '✅ Konfirmasi & Jalankan Timer — spawn ' + formatDurationMs(r.remainMs) + ' lagi (' + formatClock(new Date(r.spawnTimestamp)) + ')'
       : '✅ Konfirmasi & Jalankan Timer';
   }
   function confirmManualSmartTimer() {
@@ -2343,7 +2441,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     const r = computeManualSmart(); // hitung ulang persis saat tombol ditekan
     if (!r.ok) { updateManualSmartSummary(); return; }
     timers.push({
-      id: Date.now(), name: r.name, mode: 'manual', manualSmartMode: r.mode,
+      id: newTimerId(), name: r.name, mode: 'manual', manualSmartMode: r.mode,
       killTimeStr: formatClock(new Date(r.killTimestamp)),
       spawnTimeStr: formatClock(new Date(r.spawnTimestamp)),
       durationMin: r.durationMin, spawnTimestamp: r.spawnTimestamp,
@@ -2352,17 +2450,12 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     });
     timers.sort((a, b2) => a.spawnTimestamp - b2.spawnTimestamp);
     saveTimers(); keepScreenAwake(); renderTimers();
-    showBanner('✅ Timer ' + r.name + ' jalan — spawn ' + r.remainMin + ' menit lagi pukul ' + formatClock(new Date(r.spawnTimestamp)) + ' (' + deviceTzLabel() + ').');
+    showBanner('✅ Timer ' + r.name + ' jalan — spawn ' + formatDurationMs(r.remainMs) + ' lagi pukul ' + formatClock(new Date(r.spawnTimestamp)) + ' (' + deviceTzLabel() + ').');
     document.getElementById('bossName').value = '';
     updateManualSmartSummary();
     timers.filter(t => t.isDefaultName === false && !t.fandom).forEach(t => fetchFandomBoss(t));
     document.getElementById('timerList').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  // Ringkasan mode smart ikut bergerak tiap detik (menit lagi berkurang live)
-  setInterval(() => {
-    const panel = document.getElementById('panelManual');
-    if (panel && panel.classList.contains('show') && manualSmartModeValue() !== 'default' && !document.hidden) updateManualSmartSummary();
-  }, 1000);
 
   function addTimer() {
     initAudio();
@@ -2376,23 +2469,31 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     const timeInput = document.getElementById('killTime').value;
     const minsInput = parseFloat(document.getElementById('respawnMinutes').value);
 
-    if (!timeInput || isNaN(minsInput) || minsInput <= 0) {
+    if (!timeInput || !isFinite(minsInput) || minsInput <= 0 || minsInput > MAX_DURATION_MIN) {
       alert("Masukkan jam terakhir dikill dan durasi respawn (menit) yang valid.");
       return;
     }
 
     const parts = timeInput.split(':').map(Number);
-    const now = new Date();
-    const killDate = new Date();
+    if (parts.length < 2 || parts.some(x => !isFinite(x)) ||
+        parts[0] < 0 || parts[0] > 23 || parts[1] < 0 || parts[1] > 59 ||
+        (parts[2] || 0) < 0 || (parts[2] || 0) > 59) {
+      alert("Jam terakhir dikill tidak valid — periksa lagi jamnya.");
+      return;
+    }
+    const now = nowMs();
+    const killDate = new Date(now);
     killDate.setHours(parts[0], parts[1], parts[2] || 0, 0);
-    if (killDate.getTime() - now.getTime() > 12 * 3600 * 1000) {
+    // Jam kill tidak mungkin di masa depan: lebih dari semenit dari sekarang
+    // berarti kemarin (sama seperti mode Jam Terakhir Kill).
+    if (killDate.getTime() > now + 60000) {
       killDate.setDate(killDate.getDate() - 1);
     }
     const spawnTimestamp = killDate.getTime() + minsInput * 60 * 1000;
     const name = nameInput || `Boss #${timers.length + 1}`;
 
     timers.push({
-      id: Date.now(),
+      id: newTimerId(),
       name,
       killTimeStr: formatClock(killDate),
       spawnTimeStr: formatClock(new Date(spawnTimestamp)),
@@ -2499,14 +2600,29 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     return found ? total : null;
   }
 
+  // Sisa waktu persis sampai detik (dibulatkan ke atas, konsisten dengan
+  // countdown): tidak ada lagi "1 menit lagi" padahal sisa 10 detik.
+  function formatDurationMs(ms) {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const jam = Math.floor(totalSec / 3600);
+    const menit = Math.floor((totalSec % 3600) / 60);
+    const detik = totalSec % 60;
+    const parts = [];
+    if (jam) parts.push(jam + ' jam');
+    if (menit) parts.push(menit + ' menit');
+    if (detik || !parts.length) parts.push(detik + ' detik');
+    return parts.join(' ');
+  }
   function formatMinutes(min) {
-    if (min == null) return '';
-    const whole = Math.floor(min);
-    const sec = Math.round((min - whole) * 60);
+    if (min == null || !isFinite(min)) return '';
+    let whole = Math.floor(min);
+    let sec = Math.round((min - whole) * 60);
+    if (sec === 60) { whole += 1; sec = 0; } // jangan pernah "59 menit 60 detik"
     if (whole >= 60) {
       const jam = Math.floor(whole / 60), sisa = whole % 60;
       return `${jam} jam${sisa ? ' ' + sisa + ' menit' : ''}${sec ? ' ' + sec + ' detik' : ''}`;
     }
+    if (whole === 0) return `${sec} detik`;
     return sec ? `${whole} menit ${sec} detik` : `${whole} menit`;
   }
 
@@ -2578,9 +2694,9 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     const f = t.fandom;
     let nextLine = '';
     if (f.respawnMin != null) {
-      const nextAt = new Date(Date.now() + f.respawnMin * 60000);
+      const nextAt = new Date(nowMs() + f.respawnMin * 60000);
       nextLine = `<br>⏱️ Spawn berikutnya: <b>${formatMinutes(f.respawnMin)}</b> setelah dibunuh` +
-        ` (kalau dibunuh sekarang, ± <b>${formatClock(nextAt)}</b>)`;
+        ` (kalau dibunuh sekarang, ± <b class="fandom-next-at" data-respawn-min="${f.respawnMin}">${formatClock(nextAt)}</b>)`;
     } else if (f.respawnText) {
       nextLine = `<br>⏱️ Respawn: <b>${escapeHtml(f.respawnText)}</b>`;
     }
@@ -2621,8 +2737,12 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
       else if (f && f.respawnMin != null) durationMin = f.respawnMin;
     }
     if (t.manualSmartMode === 'killdb') { const fd = findBossData(t.name); if (fd && fd.data.respawnMin != null) durationMin = fd.data.respawnMin; }
-    const now = Date.now();
-    t.id = now;
+    if (!isFinite(durationMin) || durationMin <= 0 || durationMin > MAX_DURATION_MIN) {
+      alert('Durasi respawn timer ini tidak valid — hapus timernya lalu buat lagi ya.');
+      return;
+    }
+    const now = nowMs();
+    // id TIDAK diganti: drop terbuka, sirine, dan notifikasi terikat id ini.
     t.killTimeStr = formatClock(new Date(now));
     t.durationMin = durationMin;
     t.spawnTimestamp = now + durationMin * 60000;
@@ -2643,7 +2763,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   let wakeLock = null;
   async function keepScreenAwake() {
     try {
-      if ('wakeLock' in navigator && timers.some(t => t.spawnTimestamp > Date.now())) {
+      if ('wakeLock' in navigator && timers.some(t => t.spawnTimestamp > nowMs())) {
         wakeLock = await navigator.wakeLock.request('screen');
       }
     } catch (e) { /* abaikan */ }
@@ -2658,9 +2778,18 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   // lagi / halaman dipulihkan (bfcache) / jendela fokus, hitung ulang
   // seketika dari jam perangkat, jangan menunggu interval berikutnya.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') { timers = loadTimers(); renderTimers(); keepScreenAwake(); }
+    if (document.visibilityState === 'visible') {
+      // Kembali dari background/sleep: selisih jam besar berarti waktu nyata
+      // berlalu saat device tidur (jam monotonik bisa berhenti saat sleep),
+      // jadi jangkar disegarkan ke jam dinding agar sisa waktu persis.
+      if (Math.abs(clockDriftMs()) > 3000) reanchorClock();
+      timers = loadTimers(); renderTimers(); keepScreenAwake();
+    }
   });
-  window.addEventListener('pageshow', () => { timers = loadTimers(); renderTimers(); });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted && Math.abs(clockDriftMs()) > 3000) reanchorClock();
+    timers = loadTimers(); renderTimers();
+  });
   window.addEventListener('focus', () => { renderTimers(); });
 
   let lastRenderHtml = '';
@@ -2877,6 +3006,24 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
       `${t.name} spawn pukul ${t.spawnTimeStr}. Ketuk untuk buka Boss Timer dan tekan Sudah Dikill setelah dibunuh.`,
       'namina-boss-' + t.id + '-' + t.spawnTimestamp, true);
   }
+  // Klaim alert antar-tab: dua tab terbuka tidak boleh sirine/notifikasi
+  // dobel untuk spawn yang sama. Tab pertama yang mengklaim yang berbunyi.
+  function claimAlert(t, kind) {
+    try {
+      const key = 'namina_alert_' + kind + '_' + t.id + '_' + t.spawnTimestamp;
+      const wall = Date.now();
+      const prev = Number(localStorage.getItem(key));
+      if (prev && wall - prev < 20000) return false;
+      localStorage.setItem(key, String(wall));
+      // Bersihkan klaim lama supaya storage tidak menumpuk.
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('namina_alert_') &&
+            wall - Number(localStorage.getItem(k)) > 86400000) localStorage.removeItem(k);
+      }
+      return true;
+    } catch (e) { return true; }
+  }
   let lastTimerSig = '';
   function renderTimers() {
     const container = document.getElementById('timerList');
@@ -2884,10 +3031,12 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
       const empty = `<div class="empty-state">Belum ada timer aktif. Pilih Manual atau Otomatis di atas untuk mulai menghitung.</div>`;
       if (empty !== lastRenderHtml) { container.innerHTML = empty; lastRenderHtml = empty; }
       lastTimerSig = '';
+      scheduleTimerTick();
       return;
     }
 
-    const now = Date.now();
+    checkClockDrift();
+    const now = nowMs();
     let changed = false;
 
     const displayTimers = [...timers].sort((a, b) => {
@@ -2905,9 +3054,14 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
         if (!t.spawnedAlerted) {
           t.spawnedAlerted = true;
           changed = true;
-          playAlertSound(true);
-          notifyBossSpawned(t);
-          showBanner(`${t.name} SUDAH SPAWN (${t.spawnTimeStr})!`);
+          // Spawn yang sudah lewat lama (halaman tertutup/device tidur saat
+          // spawn tiba) tidak dibunyikan telat: kartu SPAWN SEKARANG cukup.
+          // Yang baru saja tiba (<=20 detik) tetap alert + notifikasi.
+          if (remaining >= -20000 && claimAlert(t, 'spawn')) {
+            playAlertSound(true);
+            notifyBossSpawned(t);
+            showBanner(`${t.name} SUDAH SPAWN (${t.spawnTimeStr})!`);
+          }
         }
         // Spawn tiba + nama boss ditulis manual -> scraping Fandom sekali.
         // Title default ("Boss #N") -> tidak scraping, hanya teks SPAWN SEKARANG.
@@ -2919,9 +3073,12 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
         if (!t.warned) {
           t.warned = true;
           changed = true;
-          playFireSiren(10, t.id); // 🚨 sirine pemadam kebakaran 10 detik, kencang banget
-          notifyBossWarning(t, remaining); // notifikasi HP: bunyi/terlihat walau di aplikasi lain
-          showBanner(`🚨 SIAP-SIAP! ${t.name} akan spawn dalam 2 menit (${t.spawnTimeStr})!`);
+          if (claimAlert(t, 'warn')) {
+            // Sirine tidak melebihi sisa waktu (timer dibuat <10 detik sebelum spawn).
+            playFireSiren(Math.min(10, Math.max(1, remaining / 1000)), t.id);
+            notifyBossWarning(t, remaining); // notifikasi HP: bunyi/terlihat walau di aplikasi lain
+            showBanner(`🚨 SIAP-SIAP! ${t.name} akan spawn dalam ${formatDurationMs(remaining)} (${t.spawnTimeStr})!`);
+          }
         }
       }
 
@@ -2936,7 +3093,11 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     const sig = cards.map(c => [
       c.t.id, c.stateClass, c.standby ? 1 : 0, c.accent, c.t.name, c.t.mode || '',
       c.t.manualSmartMode || '', c.t.killTimeStr, c.t.spawnTimeStr, c.t.durationMin,
-      openBossDrops.has(c.t.id) ? 1 : 0, c.fandomHtml
+      openBossDrops.has(c.t.id) ? 1 : 0,
+      // Bukan c.fandomHtml mentah: isinya memuat jam "kalau dibunuh sekarang"
+      // yang berubah tiap detik dan dulu memaksa rebuild kartu tiap detik.
+      c.t.fandom ? [c.t.fandom.status, c.t.fandom.title, c.t.fandom.respawnMin,
+        c.t.fandom.location, c.t.fandom.respawnText, c.t.fandom.message].join('~') : ''
     ].join('|')).join('\n');
 
     if (sig === lastTimerSig) {
@@ -2946,7 +3107,12 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
           const txt = formatCountdown(c.t.spawnTimestamp - now);
           if (nodes[idx].textContent !== txt) nodes[idx].textContent = txt;
         });
+        container.querySelectorAll('.fandom-next-at').forEach(el => {
+          const txt = formatClock(new Date(now + Number(el.dataset.respawnMin) * 60000));
+          if (el.textContent !== txt) el.textContent = txt;
+        });
         if (changed) saveTimers();
+        scheduleTimerTick();
         return;
       }
     }
@@ -2985,6 +3151,40 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     lastRenderHtml = html;
     lastTimerSig = sig;
     if (changed) saveTimers();
+    scheduleTimerTick();
+  }
+
+  // Tick selaras batas perubahan tampilan, bukan interval tetap yang drift:
+  // bangun tepat saat countdown berubah detik / masuk 2 menit / spawn tiba.
+  // Saat tab hidden cukup bangun untuk peringatan + spawn (maks 60 detik
+  // sekali untuk cek drift jam), jadi tidak membebani device.
+  let tickTimeout = null;
+  function scheduleTimerTick() {
+    if (tickTimeout) clearTimeout(tickTimeout);
+    const now = nowMs();
+    let delay = 60000;
+    timers.forEach(t => {
+      const r = t.spawnTimestamp - now;
+      if (r <= 0) return;
+      if (document.hidden) {
+        delay = Math.min(delay, r > 120000 ? r - 120000 : r);
+      } else {
+        delay = Math.min(delay, ((r - 1) % 1000) + 1);
+        if (r > 120000) delay = Math.min(delay, r - 120000);
+      }
+    });
+    const panel = document.getElementById('panelManual');
+    if (!document.hidden && panel && panel.classList.contains('show') &&
+        manualSmartModeValue() !== 'default') {
+      delay = Math.min(delay, 1000 - (Math.floor(now) % 1000));
+    }
+    delay = Math.max(30, Math.min(delay, 60000));
+    tickTimeout = setTimeout(() => {
+      renderTimers();
+      const p = document.getElementById('panelManual');
+      if (p && p.classList.contains('show') && manualSmartModeValue() !== 'default' &&
+          !document.hidden) updateManualSmartSummary();
+    }, delay);
   }
 
   function escapeHtml(str) {
@@ -3039,8 +3239,10 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     if (!m) return;
     let payload;
     try { payload = shareDecode(m[1]); } catch(e) { return; }
-    const incoming = (payload && Array.isArray(payload.timers)) ? payload.timers : [];
-    const valid = incoming.filter(t=>t && typeof t.n==='string' && isFinite(t.s) && isFinite(t.d) && t.d>0);
+    const incoming = (payload && Array.isArray(payload.timers)) ? payload.timers.slice(0, 100) : [];
+    const valid = incoming.filter(t => t && typeof t.n === 'string' && t.n.trim() &&
+      isFinite(t.s) && t.s >= 946684800000 && t.s <= nowMs() + 5 * 366 * 86400000 &&
+      isFinite(t.d) && t.d > 0 && t.d <= MAX_DURATION_MIN);
     // Bersihkan hash supaya refresh tidak mengimpor ulang.
     try { history.replaceState(null,'',location.pathname+location.search); } catch(e) {}
     if (!valid.length) return;
@@ -3055,12 +3257,11 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
     if (timers.length && !confirm(`Ada ${fresh.length} timer boss dibagikan ke kamu (${fresh.map(t=>t.n).join(', ')}).\n\nGabungkan ke list timer kamu yang sudah ada? Timer lamamu tidak dihapus.`)) {
       renderTimers(); return;
     }
-    const now = Date.now();
-    fresh.forEach((t,idx)=>{
+    fresh.forEach((t) => {
       const spawn = Number(t.s), dur = Number(t.d);
       timers.push({
-        id: now + idx,
-        name: t.n,
+        id: newTimerId(),
+        name: t.n.trim().slice(0, 80),
         killTimeStr: formatClock(new Date(spawn - dur*60000)),
         spawnTimeStr: formatClock(new Date(spawn)),
         durationMin: dur,
@@ -3087,8 +3288,7 @@ const BOSS_DROP_ICONS = {"Abyss-Guard-Token.png":"data:image/webp;base64,UklGRvw
   if (location.hash === '#boss' && typeof showMenu === 'function') showMenu('boss');
   setNow();
   importSharedTimers();
-  renderTimers();
-  setInterval(renderTimers, 500);
+  renderTimers(); // sekaligus menjadwalkan tick selaras detik berikutnya
 
 </script>
 
